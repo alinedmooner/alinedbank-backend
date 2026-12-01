@@ -1,0 +1,36 @@
+# Every value can be overridden by an environment variable (twelve-factor). Defaults suit `make up`.
+spring:
+  application:
+    name: ledger-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${LEDGER_DB_URL:jdbc:postgresql://localhost:5434/ledger}
+    username: ${LEDGER_DB_USER:ledger_app}
+    password: ${LEDGER_DB_PASSWORD:ledger_app}
+  flyway:
+    # Migrations run as the owner role; the service itself connects as ledger_app.
+    enabled: ${LEDGER_MIGRATE:true}
+    user: ${LEDGER_DB_OWNER:ledger_owner}
+    password: ${LEDGER_DB_OWNER_PASSWORD:ledger_owner}
+    schemas: ledger
+    default-schema: ledger
+    create-schemas: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
+          jwk-set-uri: ${OAUTH_JWK_SET_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/certs}
+          audiences: ledger-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}

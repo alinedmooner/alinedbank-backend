@@ -92,9 +92,13 @@ up: ## Start the core local stack and wait until it is healthy
 up-cdc: ## Start the core stack plus Kafka Connect with Debezium
 	scripts/stack-up.sh --profile cdc
 
+.PHONY: up-apps
+up-apps: ## Start the core stack plus the back-end services, built from this repository
+	scripts/stack-up.sh --profile apps
+
 .PHONY: down
 down: ## Stop the local stack (keeps the data volumes)
-	docker compose --profile cdc down
+	docker compose --profile cdc --profile apps down
 
 .PHONY: smoke
 smoke: ## Start the stack, check every piece works, then remove it

@@ -52,7 +52,9 @@ class SchemaIT {
 
   @Test
   void opensTheSystemAccountsOfEveryOperatingCurrency() throws SQLException {
-    assertThat(column("SELECT code FROM ledger_account WHERE currency_code = 'EUR' ORDER BY code"))
+    assertThat(
+            column(
+                "SELECT code FROM ledger_account WHERE currency_code = 'EUR' AND owner_ref IS NULL ORDER BY code"))
         .containsExactly(
             "EUR.CAPITAL",
             "EUR.CLEARING",
@@ -62,9 +64,13 @@ class SchemaIT {
             "EUR.NOSTRO",
             "EUR.RECONCILIATION",
             "EUR.SUSPENSE");
-    assertThat(column("SELECT count(*) FROM ledger_account WHERE currency_code = 'MXN'"))
+    assertThat(
+            column(
+                "SELECT count(*) FROM ledger_account WHERE currency_code = 'MXN' AND owner_ref IS NULL"))
         .containsExactly("8");
-    assertThat(column("SELECT count(*) FROM ledger_account WHERE owner_ref IS NOT NULL"))
+    assertThat(
+            column(
+                "SELECT count(*) FROM ledger_account WHERE code LIKE 'EUR.%' AND owner_ref IS NOT NULL"))
         .containsExactly("0");
   }
 

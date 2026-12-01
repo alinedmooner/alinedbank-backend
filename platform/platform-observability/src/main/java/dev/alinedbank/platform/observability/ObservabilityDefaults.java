@@ -16,7 +16,8 @@ import org.springframework.core.env.MapPropertySource;
  *   <li>Health (with liveness and readiness probes), info and Prometheus endpoints exposed.
  *   <li>Kafka producer and listener observations on, so a trace continues from the {@code
  *       traceparent} header of a consumed event.
- *   <li>Metrics tagged with the application name.
+ *   <li>Metrics tagged with the application name and scraped from {@code /actuator/prometheus};
+ *       Spring Boot's push of metrics over OTLP is off.
  * </ul>
  */
 public final class ObservabilityDefaults implements EnvironmentPostProcessor {
@@ -32,6 +33,7 @@ public final class ObservabilityDefaults implements EnvironmentPostProcessor {
           "management.endpoints.web.exposure.include", "health,info,prometheus",
           "management.endpoint.health.probes.enabled", "true",
           "management.metrics.tags.application", "${spring.application.name:unknown}",
+          "management.otlp.metrics.export.enabled", "false",
           "spring.kafka.listener.observation-enabled", "true",
           "spring.kafka.template.observation-enabled", "true");
 

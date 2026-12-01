@@ -65,6 +65,14 @@ class ChartOfAccountsIT {
         .isEqualTo("unsupported_currency");
     assertThat(
             mvc.get()
+                .uri("/internal/v1/system-accounts?currency=ABC")
+                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ledger:read"))))
+        .hasStatus(422)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("unsupported_currency");
+    assertThat(
+            mvc.get()
                 .uri("/internal/v1/system-accounts?currency=euro")
                 .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ledger:read"))))
         .hasStatus(400);
