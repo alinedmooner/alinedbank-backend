@@ -62,7 +62,12 @@ final class LedgerFixtures {
             + "'");
   }
 
-  /** Number of accounts whose stored balance disagrees with the journal. */
+  /** The amount held on an account, as stored in account_balance. */
+  static long held(UUID account) throws SQLException {
+    return number("SELECT held_minor FROM account_balance WHERE account_id = '" + account + "'");
+  }
+
+  /** Number of accounts whose stored balance disagrees with the journal or the holds. */
   static long drift() throws SQLException {
     return number("SELECT count(*) FROM account_balance_drift");
   }

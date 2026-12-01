@@ -61,7 +61,8 @@ class PostingTest {
       new Posting(
           ledger,
           ledger,
-          Set.of("DEPOSIT", "INTERNAL_TRANSFER", "ADJUSTMENT", "REVERSAL")::contains,
+          Set.of("DEPOSIT", "INTERNAL_TRANSFER", "ADJUSTMENT", "REVERSAL", "HOLD_CAPTURE")
+              ::contains,
           Clock.fixed(NOW, ZoneOffset.UTC));
 
   @BeforeEach
@@ -132,7 +133,7 @@ class PostingTest {
   }
 
   @Test
-  void refusesUnknownAccountsUnknownTypesAndReversals() {
+  void refusesUnknownAccountsUnknownTypesAndTypesWithTheirOwnOperation() {
     assertThatThrownBy(() ->
             posting.post(
                 new PostingRequest(
@@ -162,6 +163,16 @@ class PostingTest {
                     List.of(
                         new Leg(nostro.id(), Side.DEBIT, Money.of(1, EUR)),
                         new Leg(ana.id(), Side.CREDIT, Money.of(1, EUR))))))
+        .hasFieldOrPropertyWithValue("code", "invalid_posting");
+    assertThatThrownBy(() ->
+            posting.post(
+                new PostingRequest(
+                    "k",
+                    "HOLD_CAPTURE",
+                    null,
+                    List.of(
+                        new Leg(ana.id(), Side.DEBIT, Money.of(1, EUR)),
+                        new Leg(nostro.id(), Side.CREDIT, Money.of(1, EUR))))))
         .hasFieldOrPropertyWithValue("code", "invalid_posting");
     assertThat(ledger.byKey).isEmpty();
   }
