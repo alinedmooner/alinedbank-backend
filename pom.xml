@@ -21,6 +21,7 @@
         <module>platform/platform-test-support</module>
         <module>platform/platform-web</module>
         <module>platform/platform-security</module>
+        <module>platform/platform-outbox</module>
     </modules>
 
     <properties>
@@ -33,6 +34,11 @@
         <jspecify.version>1.0.1</jspecify.version>
         <archunit.version>1.5.1</archunit.version>
         <jqwik.version>1.10.2</jqwik.version>
+        <avro.version>1.12.2</avro.version>
+        <confluent.version>8.4.1</confluent.version>
+        <!-- Jackson 2 is only used by Avro and Confluent's client, which both need 2.22. -->
+        <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
+        <commons-compress.version>1.28.0</commons-compress.version>
 
         <!-- Quality toolchain. -->
         <error-prone.version>2.53.0</error-prone.version>
@@ -69,6 +75,11 @@
             </dependency>
             <dependency>
                 <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-outbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
                 <artifactId>platform-security</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -83,9 +94,29 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>io.confluent</groupId>
+                <artifactId>kafka-avro-serializer</artifactId>
+                <version>${confluent.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.confluent</groupId>
+                <artifactId>kafka-schema-registry-client</artifactId>
+                <version>${confluent.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>net.jqwik</groupId>
                 <artifactId>jqwik</artifactId>
                 <version>${jqwik.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.avro</groupId>
+                <artifactId>avro</artifactId>
+                <version>${avro.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-compress</artifactId>
+                <version>${commons-compress.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.jspecify</groupId>
@@ -103,6 +134,18 @@
         </dependency>
     </dependencies>
 
+    <repositories>
+        <repository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2</url>
+        </repository>
+        <!-- Confluent's Schema Registry client and Avro serializer are not on Maven Central. -->
+        <repository>
+            <id>confluent</id>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
+
     <build>
         <pluginManagement>
             <plugins>
@@ -110,6 +153,15 @@
                     <groupId>com.diffplug.spotless</groupId>
                     <artifactId>spotless-maven-plugin</artifactId>
                     <version>${spotless.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.avro</groupId>
+                    <artifactId>avro-maven-plugin</artifactId>
+                    <version>${avro.version}</version>
+                    <configuration>
+                        <stringType>String</stringType>
+                        <enableDecimalLogicalType>true</enableDecimalLogicalType>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -242,7 +294,13 @@
                                         <ignore>dev.alinedbank:*</ignore>
                                     </ignores>
                                 </banDynamicVersions>
-                                <requireUpperBoundDeps/>
+                                <requireUpperBoundDeps>
+                                    <!-- Confluent's client asks for its own Kafka build (8.4.1-ccs), the same
+                                         Apache Kafka 4.4 that Spring Boot manages. -->
+                                    <excludes>
+                                        <exclude>org.apache.kafka:kafka-clients</exclude>
+                                    </excludes>
+                                </requireUpperBoundDeps>
                                 <bannedDependencies>
                                     <excludes>
                                         <!-- JUnit 4 and vintage engine: tests use JUnit Jupiter only. -->
