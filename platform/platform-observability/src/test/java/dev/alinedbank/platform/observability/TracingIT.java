@@ -19,10 +19,14 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @SpringBootTest(
     properties = {
       "spring.application.name=observability-test",
-      "management.tracing.export.enabled=false"
+      // The outbox (optional dependency) brings JDBC; this test needs no database.
+      "spring.autoconfigure.exclude="
+          + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+      // A real OpenTelemetry tracer, without sending spans anywhere.
+      "management.tracing.export.otlp.enabled=false"
     })
 @AutoConfigureMockMvc
-@AutoConfigureTracing(export = false)
+@AutoConfigureTracing
 @ExtendWith(OutputCaptureExtension.class)
 class TracingIT {
 
