@@ -1,0 +1,67 @@
+# Every value can be overridden by an environment variable (twelve-factor). Defaults suit `make up`.
+spring:
+  application:
+    name: account-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${ACCOUNT_DB_URL:jdbc:postgresql://localhost:5434/account}
+    username: ${ACCOUNT_DB_USER:account_app}
+    password: ${ACCOUNT_DB_PASSWORD:account_app}
+  flyway:
+    # Migrations run as the owner role; the service itself connects as account_app.
+    enabled: ${ACCOUNT_MIGRATE:true}
+    user: ${ACCOUNT_DB_OWNER:account_owner}
+    password: ${ACCOUNT_DB_OWNER_PASSWORD:account_owner}
+    schemas: account
+    default-schema: account
+    create-schemas: false
+    # The platform's Idempotency-Key tables (version 0.3) run before the service's own migrations.
+    locations: classpath:db/migration,classpath:db/platform/idempotency
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
+          jwk-set-uri: ${OAUTH_JWK_SET_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/certs}
+          audiences: account-service
+      client:
+        registration:
+          ledger:
+            provider: keycloak
+            client-id: account-service
+            client-secret: ${ACCOUNT_CLIENT_SECRET:account-service-local-secret}
+            authorization-grant-type: client_credentials
+            scope: ledger:read,ledger:accounts
+        provider:
+          keycloak:
+            token-uri: ${OAUTH_TOKEN_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/token}
+  http:
+    clients:
+      # A slow ledger answers 503 ledger_unavailable instead of holding the request.
+      connect-timeout: ${ACCOUNT_LEDGER_CONNECT_TIMEOUT:2s}
+      read-timeout: ${ACCOUNT_LEDGER_READ_TIMEOUT:5s}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+account:
+  ledger:
+    base-url: ${LEDGER_URL:http://localhost:8090}
+    registration: ledger
+  numbering:
+    # Fictional codes for a demo bank; real ones are assigned by the Banco de España and Banxico.
+    es:
+      bank-code: ${ACCOUNT_ES_BANK_CODE:9999}
+      branch-code: ${ACCOUNT_ES_BRANCH_CODE:0001}
+    mx:
+      bank-code: ${ACCOUNT_MX_BANK_CODE:999}
+      plaza-code: ${ACCOUNT_MX_PLAZA_CODE:180}

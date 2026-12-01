@@ -245,6 +245,23 @@ services:
       LEDGER_DB_PASSWORD: ${LEDGER_APP_PASSWORD:-ledger_app}
       LEDGER_DB_OWNER_PASSWORD: ${LEDGER_OWNER_PASSWORD:-ledger_owner}
 
+  # Internal only: the BFF will reach it; it reaches the ledger with its own token.
+  account-service:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/docker/java-service.Dockerfile
+      args:
+        MODULE: account-service
+    image: alinedbank/account-service:local
+    environment:
+      <<: *app-environment
+      ACCOUNT_DB_URL: jdbc:postgresql://postgres:5432/account
+      ACCOUNT_DB_PASSWORD: ${ACCOUNT_APP_PASSWORD:-account_app}
+      ACCOUNT_DB_OWNER_PASSWORD: ${ACCOUNT_OWNER_PASSWORD:-account_owner}
+      OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
+      LEDGER_URL: http://ledger-service:8080
+
 networks:
   backend: {}
 

@@ -1,5 +1,7 @@
 package dev.alinedbank.account;
 
+import static java.util.Objects.requireNonNull;
+
 import dev.alinedbank.account.ledger.Ledger;
 import dev.alinedbank.account.ledger.LedgerBalance;
 import dev.alinedbank.platform.error.DomainException;
@@ -52,8 +54,8 @@ public class FakeLedger implements Ledger {
 
   /** Sets the balance the ledger reports for the account of an owner. */
   void setBalance(UUID ownerRef, long ledgerMinor, long availableMinor, long overdraftMinor) {
-    UUID id = accountsByOwner.get(ownerRef);
-    Currency currency = currencies.get(id);
+    UUID id = requireNonNull(accountsByOwner.get(ownerRef), "no ledger account for " + ownerRef);
+    Currency currency = requireNonNull(currencies.get(id));
     balances.put(
         id,
         new LedgerBalance(
