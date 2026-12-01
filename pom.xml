@@ -27,6 +27,7 @@
         <module>platform/platform-observability</module>
         <module>schemas-java</module>
         <module>services/ledger-service</module>
+        <module>services/account-service</module>
     </modules>
 
     <properties>
