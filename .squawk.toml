@@ -1,0 +1,9 @@
+# Squawk: rules for migrations that are safe to run against a live database.
+# https://squawkhq.com/docs/rules
+#
+# prefer-robust-stmts asks for IF NOT EXISTS so a failed migration can be re-run by hand. Flyway runs
+# each versioned migration once, in a transaction, so a failed one rolls back completely.
+excluded_rules = ["prefer-robust-stmts"]
+
+# Flyway wraps each migration in a transaction.
+assume_in_transaction = true

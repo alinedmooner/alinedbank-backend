@@ -47,6 +47,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: make lint-commits BASE=${{ github.event.pull_request.base.sha }}
 
+      - name: SQL migrations
+        run: make lint-sql
+
       - name: Markdown
         run: make lint-md
 
