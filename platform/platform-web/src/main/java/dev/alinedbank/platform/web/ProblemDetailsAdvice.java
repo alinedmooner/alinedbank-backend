@@ -39,8 +39,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * </ul>
  */
 @RestControllerAdvice
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(ProblemDetailsAdvice.ORDER)
 public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
+
+  /**
+   * Precedence of this advice. It handles every exception, so other platform advices that handle
+   * specific exceptions (security, for example) declare a lower value to be consulted first.
+   */
+  public static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 100;
 
   /** Logger of unexpected failures. */
   private static final Logger log = LoggerFactory.getLogger(ProblemDetailsAdvice.class);
@@ -229,6 +235,7 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   static HttpStatus statusOf(ErrorCategory category) {
     return switch (category) {
       case BAD_REQUEST -> HttpStatus.BAD_REQUEST;
+      case UNAUTHENTICATED -> HttpStatus.UNAUTHORIZED;
       case FORBIDDEN -> HttpStatus.FORBIDDEN;
       case NOT_FOUND -> HttpStatus.NOT_FOUND;
       case CONFLICT -> HttpStatus.CONFLICT;

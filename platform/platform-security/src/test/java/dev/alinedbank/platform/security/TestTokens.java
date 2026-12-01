@@ -4,20 +4,23 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Signs real RS256 tokens with a key generated for the test run, so the resource server's actual
@@ -30,22 +33,35 @@ final class TestTokens {
 
   private static final RSAKey KEY = generate();
 
+  private static @Nullable HttpServer jwks;
+
   private TestTokens() {}
 
-  /** Writes the public key as PEM and returns its location for {@code public-key-location}. */
-  static String publicKeyLocation() {
-    try {
-      Path file = Files.createTempFile("alinedbank-test-key", ".pem");
-      String pem =
-          "-----BEGIN PUBLIC KEY-----\n"
-              + Base64.getMimeEncoder().encodeToString(KEY.toRSAPublicKey().getEncoded())
-              + "\n-----END PUBLIC KEY-----\n";
-      Files.writeString(file, pem);
-      file.toFile().deleteOnExit();
-      return file.toUri().toString();
-    } catch (IOException | JOSEException failure) {
-      throw new IllegalStateException(failure);
+  /**
+   * Serves the public key as a JSON Web Key Set, as Keycloak does at {@code
+   * /protocol/openid-connect/certs}, and returns its URL for {@code jwk-set-uri}.
+   */
+  static synchronized String jwkSetUri() {
+    HttpServer server = jwks;
+    if (server == null) {
+      try {
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+      } catch (IOException failure) {
+        throw new UncheckedIOException(failure);
+      }
+      byte[] body = new JWKSet(KEY.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
+      server.createContext(
+          "/certs",
+          exchange -> {
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+          });
+      server.start();
+      jwks = server;
     }
+    return "http://127.0.0.1:" + server.getAddress().getPort() + "/certs";
   }
 
   /** A customer's token with the given scopes, valid for five minutes. */
