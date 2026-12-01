@@ -2,6 +2,7 @@ package dev.alinedbank.ledger.application;
 
 import dev.alinedbank.ledger.domain.AccountBalance;
 import dev.alinedbank.ledger.domain.Entry;
+import dev.alinedbank.ledger.domain.Hold;
 import dev.alinedbank.ledger.domain.JournalTransaction;
 import dev.alinedbank.ledger.domain.LedgerFailures;
 import dev.alinedbank.ledger.domain.Postings;
@@ -10,6 +11,7 @@ import dev.alinedbank.ledger.domain.TransactionDraft;
 import dev.alinedbank.platform.money.Money;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,6 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class Posting {
+
+  /**
+   * Types recorded only by their own operations: reversing a transaction and capturing a hold, so
+   * that every reversal mirrors an original and every capture ends a hold.
+   */
+  private static final Set<String> OWN_OPERATION_TYPES =
+      Set.of(JournalTransaction.REVERSAL, Hold.CAPTURE_TYPE);
 
   /** Where transactions are recorded. */
   private final Journal journal;
@@ -73,13 +82,15 @@ public class Posting {
    */
   @Transactional
   public PostingResult post(PostingRequest request) {
-    if (JournalTransaction.REVERSAL.equals(request.type())) {
-      throw LedgerFailures.invalidPosting("Reversals are recorded by reversing a transaction");
+    if (OWN_OPERATION_TYPES.contains(request.type())) {
+      throw LedgerFailures.invalidPosting(
+          request.type() + " transactions are recorded by their own operation");
     }
     if (!types.exists(request.type())) {
       throw LedgerFailures.unknownTransactionType(request.type());
     }
-    Instant now = clock.instant();
+    // PostgreSQL keeps microseconds: a retry must compare equal to what was stored.
+    Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
     JournalTransaction requested = request.asTransaction(UUID.randomUUID(), now);
     Optional<PostingResult> earlier = earlierAnswer(requested);
     if (earlier.isPresent()) {
@@ -140,7 +151,7 @@ public class Posting {
    * A transaction to post.
    *
    * @param idempotencyKey a key derived from the cause of the transaction
-   * @param type a transaction type other than {@code REVERSAL}
+   * @param type a transaction type other than {@code REVERSAL} and {@code HOLD_CAPTURE}
    * @param externalRef a reference outside the ledger, if any
    * @param legs the entries, in order
    */

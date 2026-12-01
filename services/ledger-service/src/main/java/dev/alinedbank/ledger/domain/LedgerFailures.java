@@ -19,6 +19,9 @@ import java.util.UUID;
  *   <li>{@code account_not_found}: a posting names an account the ledger does not have.
  *   <li>{@code unknown_transaction_type}: a posting names a type the ledger does not have.
  *   <li>{@code transaction_not_found}: no transaction has the identifier asked for.
+ *   <li>{@code hold_not_found}: no hold has the identifier asked for.
+ *   <li>{@code hold_not_active}: the hold was already captured, released or expired.
+ *   <li>{@code capture_exceeds_hold}: a capture asks for more than the hold reserved.
  *   <li>{@code ledger_busy}: the accounts stayed locked by other postings for too long; retrying
  *       with the same key is safe.
  * </ul>
@@ -135,6 +138,46 @@ public final class LedgerFailures {
         "transaction_not_found",
         "The ledger has no such transaction",
         transactionId);
+  }
+
+  /**
+   * A hold that does not exist.
+   *
+   * @param holdId its identifier
+   * @return the failure
+   */
+  public static DomainException holdNotFound(UUID holdId) {
+    return new DomainException(
+        ErrorCategory.NOT_FOUND, "hold_not_found", "The ledger has no such hold", holdId);
+  }
+
+  /**
+   * A hold that already ended.
+   *
+   * @param holdId its identifier
+   * @param status how it ended
+   * @return the failure
+   */
+  public static DomainException holdNotActive(UUID holdId, HoldStatus status) {
+    return new DomainException(
+        ErrorCategory.CONFLICT,
+        "hold_not_active",
+        "The hold is " + status.name().toLowerCase(Locale.ROOT),
+        holdId);
+  }
+
+  /**
+   * A capture larger than its hold.
+   *
+   * @param holdId the hold
+   * @return the failure
+   */
+  public static DomainException captureExceedsHold(UUID holdId) {
+    return new DomainException(
+        ErrorCategory.UNPROCESSABLE,
+        "capture_exceeds_hold",
+        "A capture cannot exceed the held amount",
+        holdId);
   }
 
   /**

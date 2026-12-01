@@ -5,19 +5,13 @@ import dev.alinedbank.ledger.application.Posting;
 import dev.alinedbank.ledger.application.Posting.Leg;
 import dev.alinedbank.ledger.application.Posting.PostingRequest;
 import dev.alinedbank.ledger.application.Posting.PostingResult;
-import dev.alinedbank.ledger.domain.Entry;
-import dev.alinedbank.ledger.domain.JournalTransaction;
-import dev.alinedbank.ledger.domain.LedgerFailures;
 import dev.alinedbank.ledger.domain.Side;
-import dev.alinedbank.platform.money.Money;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
-import java.time.Instant;
-import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -89,7 +83,7 @@ class TransactionsController {
    * A transaction to post.
    *
    * @param idempotencyKey a key derived from the cause, such as {@code payment:{id}:capture}
-   * @param type a transaction type other than {@code REVERSAL}
+   * @param type a transaction type other than {@code REVERSAL} and {@code HOLD_CAPTURE}
    * @param externalRef a reference outside the ledger, if any
    * @param entries two or more entries, debits and credits balanced per currency
    */
@@ -124,98 +118,4 @@ class TransactionsController {
    */
   record EntryRequest(
       @NotNull UUID accountId, @NotNull Side side, @NotNull @Valid MoneyView amount) {}
-
-  /**
-   * An amount, as in the front-end's money convention.
-   *
-   * @param amountMinor minor units of the currency
-   * @param currency ISO 4217 alphabetic code
-   */
-  record MoneyView(long amountMinor, @NotNull @Pattern(regexp = "[A-Z]{3}") String currency) {
-
-    /**
-     * Converts to money.
-     *
-     * @return the amount
-     * @throws dev.alinedbank.platform.error.DomainException {@code invalid_posting} for a currency
-     *     that does not exist
-     */
-    Money toMoney() {
-      try {
-        return Money.of(amountMinor, Currency.getInstance(currency));
-      } catch (IllegalArgumentException unknown) {
-        throw LedgerFailures.invalidPosting("Unknown currency " + currency);
-      }
-    }
-
-    /**
-     * Maps money.
-     *
-     * @param money the amount
-     * @return its view
-     */
-    static MoneyView from(Money money) {
-      return new MoneyView(money.amountMinor(), money.currency().getCurrencyCode());
-    }
-  }
-
-  /**
-   * A recorded transaction.
-   *
-   * @param id its identifier
-   * @param idempotencyKey the key it was recorded under
-   * @param type its type
-   * @param effectiveAt when it takes effect
-   * @param externalRef its reference outside the ledger, if any
-   * @param reversesTransactionId the transaction it reverses, if it is a reversal
-   * @param entries its entries, in line order
-   */
-  record TransactionView(
-      UUID id,
-      String idempotencyKey,
-      String type,
-      Instant effectiveAt,
-      @Nullable String externalRef,
-      @Nullable UUID reversesTransactionId,
-      List<EntryView> entries) {
-
-    /**
-     * Maps a transaction.
-     *
-     * @param transaction the transaction
-     * @return its view
-     */
-    static TransactionView from(JournalTransaction transaction) {
-      return new TransactionView(
-          transaction.id(),
-          transaction.idempotencyKey(),
-          transaction.type(),
-          transaction.effectiveAt(),
-          transaction.externalRef(),
-          transaction.reversesTransactionId(),
-          transaction.entries().stream().map(EntryView::from).toList());
-    }
-  }
-
-  /**
-   * A recorded entry.
-   *
-   * @param lineNumber its position, from 1
-   * @param accountId the ledger account
-   * @param side {@code DEBIT} or {@code CREDIT}
-   * @param amount the amount
-   */
-  record EntryView(int lineNumber, UUID accountId, Side side, MoneyView amount) {
-
-    /**
-     * Maps an entry.
-     *
-     * @param entry the entry
-     * @return its view
-     */
-    static EntryView from(Entry entry) {
-      return new EntryView(
-          entry.lineNumber(), entry.accountId(), entry.side(), MoneyView.from(entry.amount()));
-    }
-  }
 }

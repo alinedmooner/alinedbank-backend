@@ -39,3 +39,7 @@ ledger:
   persistence:
     # How long a posting waits for its accounts before answering 503 ledger_busy.
     lock-timeout: ${LEDGER_LOCK_TIMEOUT:2s}
+  holds:
+    expiry:
+      # How often due holds are expired.
+      interval: ${LEDGER_HOLD_EXPIRY_INTERVAL:1m}

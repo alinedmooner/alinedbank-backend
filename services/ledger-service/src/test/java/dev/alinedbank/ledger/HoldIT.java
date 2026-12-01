@@ -60,6 +60,9 @@ class HoldIT {
   @Autowired Posting posting;
   @Autowired HoldOperations holds;
 
+  /** One expiry per test, so a repeated placement is the same placement. */
+  private final Instant expiry = inAWeek();
+
   @Test
   void placesCapturesAndReadsAHold() throws SQLException {
     UUID ana = funded(10_000);
@@ -195,7 +198,8 @@ class HoldIT {
             + "', 300, now() - interval '8 days', now() - interval '1 day')");
     assertThat(held(ana)).isEqualTo(300);
 
-    assertThat(holds.expireDue()).isPositive();
+    // The schedule of another test context may expire it first; either way it ends expired.
+    holds.expireDue();
 
     assertThat(held(ana)).isZero();
     assertThat(holds.find(due).status().name()).isEqualTo("EXPIRED");
@@ -299,7 +303,7 @@ class HoldIT {
             {"idempotencyKey": "%s", "accountId": "%s", "externalRef": "auth-1",
              "amount": {"amountMinor": %d, "currency": "EUR"}, "expiresAt": "%s"}
             """
-                .formatted(key, account, amount, inAWeek()))
+                .formatted(key, account, amount, expiry))
         .exchange();
   }
 
