@@ -27,6 +27,8 @@ trap 'rm -rf "${rendered}"' EXIT
 for migration in "${migrations[@]}"; do
   target="${rendered}/${migration}"
   mkdir -p "$(dirname "${target}")"
+  # The ${flyway:...} placeholders are literal text to replace, not shell expansions.
+  # shellcheck disable=SC2016
   sed -e 's/\${flyway:defaultSchema}/service/g' -e 's/\${flyway:[A-Za-z]*}/placeholder/g' \
     "${migration}" >"${target}"
 done
