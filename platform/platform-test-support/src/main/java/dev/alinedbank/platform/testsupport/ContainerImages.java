@@ -21,6 +21,10 @@ public final class ContainerImages {
   public static final DockerImageName SCHEMA_REGISTRY =
       DockerImageName.parse("confluentinc/cp-schema-registry:8.4.1");
 
+  /** Kafka Connect with the Debezium connectors, which streams outbox tables to Kafka. */
+  public static final DockerImageName DEBEZIUM_CONNECT =
+      DockerImageName.parse("quay.io/debezium/connect:3.7.1.Final");
+
   /** Keycloak, the OAuth 2.1 / OpenID Connect authorization server. */
   public static final DockerImageName KEYCLOAK =
       DockerImageName.parse("quay.io/keycloak/keycloak:26.8.2");
