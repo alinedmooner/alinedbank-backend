@@ -55,6 +55,9 @@ public class Posting {
   /** The source of the effective instant. */
   private final Clock clock;
 
+  /** The source of transaction identifiers. */
+  private final TimeOrderedIds ids;
+
   /**
    * Creates the use case.
    *
@@ -62,12 +65,19 @@ public class Posting {
    * @param balances the balances, locked for posting
    * @param types the known transaction types
    * @param clock the source of the effective instant
+   * @param ids the source of transaction identifiers
    */
-  Posting(Journal journal, AccountBalances balances, TransactionTypes types, Clock clock) {
+  Posting(
+      Journal journal,
+      AccountBalances balances,
+      TransactionTypes types,
+      Clock clock,
+      TimeOrderedIds ids) {
     this.journal = journal;
     this.balances = balances;
     this.types = types;
     this.clock = clock;
+    this.ids = ids;
   }
 
   /**
@@ -91,7 +101,7 @@ public class Posting {
     }
     // PostgreSQL keeps microseconds: a retry must compare equal to what was stored.
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-    JournalTransaction requested = request.asTransaction(UUID.randomUUID(), now);
+    JournalTransaction requested = request.asTransaction(ids.next(), now);
     Optional<PostingResult> earlier = earlierAnswer(requested);
     if (earlier.isPresent()) {
       return earlier.get();

@@ -15,22 +15,13 @@ import java.sql.Statement;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Stored balances in PostgreSQL. Every account has one, the database keeps it equal to the journal,
  * the service cannot write it, and at commit no customer's available balance is negative, whether a
  * posting or a lower overdraft limit would make it so. The bank's own accounts have no floor.
  */
-@SpringBootTest
-class AccountBalanceIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class AccountBalanceIT extends LedgerIntegrationTest {
 
   @Test
   void openingAnAccountOpensItsBalance() throws SQLException {

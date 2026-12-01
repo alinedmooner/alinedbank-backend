@@ -71,6 +71,28 @@
           }
         }
       ]
+    },
+    {
+      "name": "ledger:accounts",
+      "description": "Open customer ledger accounts and change their status or overdraft limit",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "ledger audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ledger-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -89,7 +111,7 @@
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["ledger:read"]
+      "optionalClientScopes": ["ledger:read", "ledger:accounts"]
     },
     {
       "clientId": "payment-service",

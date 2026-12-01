@@ -16,7 +16,11 @@ import java.util.UUID;
  *   <li>{@code account_not_open}: an account that is blocked or closed was posted to.
  *   <li>{@code reversal_of_reversal}: a reversal cannot itself be reversed.
  *   <li>{@code idempotency_key_reused}: a key already recorded another movement.
- *   <li>{@code account_not_found}: a posting names an account the ledger does not have.
+ *   <li>{@code account_not_found}: an account the ledger does not have, named by a posting (422) or
+ *       asked for (404).
+ *   <li>{@code owner_has_account}: the owner already has a ledger account in another currency.
+ *   <li>{@code unsupported_currency}: the bank does not operate in the currency.
+ *   <li>{@code already_reversed}: the transaction was reversed by another request.
  *   <li>{@code unknown_transaction_type}: a posting names a type the ledger does not have.
  *   <li>{@code transaction_not_found}: no transaction has the identifier asked for.
  *   <li>{@code hold_not_found}: no hold has the identifier asked for.
@@ -110,6 +114,59 @@ public final class LedgerFailures {
         "account_not_found",
         "The ledger has no such account",
         accountId);
+  }
+
+  /**
+   * An account asked for that does not exist.
+   *
+   * @param accountId the account
+   * @return the failure
+   */
+  public static DomainException noSuchAccount(UUID accountId) {
+    return new DomainException(
+        ErrorCategory.NOT_FOUND, "account_not_found", "The ledger has no such account", accountId);
+  }
+
+  /**
+   * An owner that already has a ledger account, in another currency.
+   *
+   * @param ownerRef the owner
+   * @return the failure
+   */
+  public static DomainException ownerHasAccount(UUID ownerRef) {
+    return new DomainException(
+        ErrorCategory.CONFLICT,
+        "owner_has_account",
+        "The owner already has a ledger account in another currency",
+        ownerRef);
+  }
+
+  /**
+   * A currency the bank does not operate in.
+   *
+   * @param currencyCode the currency
+   * @return the failure
+   */
+  public static DomainException unsupportedCurrency(String currencyCode) {
+    return new DomainException(
+        ErrorCategory.UNPROCESSABLE,
+        "unsupported_currency",
+        "The bank does not operate in this currency",
+        currencyCode);
+  }
+
+  /**
+   * A transaction another request already reversed.
+   *
+   * @param transactionId the transaction
+   * @return the failure
+   */
+  public static DomainException alreadyReversed(UUID transactionId) {
+    return new DomainException(
+        ErrorCategory.CONFLICT,
+        "already_reversed",
+        "The transaction was already reversed",
+        transactionId);
   }
 
   /**

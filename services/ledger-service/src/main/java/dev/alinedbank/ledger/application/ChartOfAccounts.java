@@ -1,8 +1,8 @@
 package dev.alinedbank.ledger.application;
 
 import dev.alinedbank.ledger.domain.LedgerAccount;
+import dev.alinedbank.ledger.domain.LedgerFailures;
 import dev.alinedbank.platform.error.DomainException;
-import dev.alinedbank.platform.error.ErrorCategory;
 import java.util.Currency;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -37,25 +37,11 @@ public class ChartOfAccounts {
     try {
       currency = Currency.getInstance(currencyCode);
     } catch (IllegalArgumentException unknown) {
-      throw unsupported(currencyCode);
+      throw LedgerFailures.unsupportedCurrency(currencyCode);
     }
     if (!accounts.operatingCurrencies().contains(currency)) {
-      throw unsupported(currencyCode);
+      throw LedgerFailures.unsupportedCurrency(currencyCode);
     }
     return accounts.systemAccounts(currency);
-  }
-
-  /**
-   * Builds the failure for a currency the bank does not operate in.
-   *
-   * @param currencyCode the requested code
-   * @return the failure
-   */
-  private static DomainException unsupported(String currencyCode) {
-    return new DomainException(
-        ErrorCategory.UNPROCESSABLE,
-        "unsupported_currency",
-        "The bank does not operate in " + currencyCode,
-        currencyCode);
   }
 }

@@ -5,6 +5,7 @@ import dev.alinedbank.ledger.application.Posting;
 import dev.alinedbank.ledger.application.Posting.Leg;
 import dev.alinedbank.ledger.application.Posting.PostingRequest;
 import dev.alinedbank.ledger.application.Posting.PostingResult;
+import dev.alinedbank.ledger.application.Reversals;
 import dev.alinedbank.ledger.domain.Side;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -39,15 +40,20 @@ class TransactionsController {
   /** Reads them. */
   private final JournalQueries queries;
 
+  /** Reverses them. */
+  private final Reversals reversals;
+
   /**
    * Creates the controller.
    *
    * @param posting posts transactions
    * @param queries reads them
+   * @param reversals reverses them
    */
-  TransactionsController(Posting posting, JournalQueries queries) {
+  TransactionsController(Posting posting, JournalQueries queries, Reversals reversals) {
     this.posting = posting;
     this.queries = queries;
+    this.reversals = reversals;
   }
 
   /**
@@ -59,12 +65,36 @@ class TransactionsController {
   @PostMapping
   @PreAuthorize("hasAuthority('SCOPE_ledger:post')")
   ResponseEntity<TransactionView> post(@Valid @RequestBody PostTransactionRequest request) {
-    PostingResult result = posting.post(request.toPostingRequest());
+    return respond(posting.post(request.toPostingRequest()));
+  }
+
+  /**
+   * Answers with a recorded transaction.
+   *
+   * @param result the transaction, and whether it was recorded earlier
+   * @return 201 with its location when recorded now; 200 when recorded earlier
+   */
+  private static ResponseEntity<TransactionView> respond(PostingResult result) {
     TransactionView view = TransactionView.from(result.transaction());
     if (result.replayed()) {
       return ResponseEntity.ok(view);
     }
     return ResponseEntity.created(URI.create("/internal/v1/transactions/" + view.id())).body(view);
+  }
+
+  /**
+   * Reverses a transaction.
+   *
+   * @param id the transaction to reverse
+   * @param request the reversal's key
+   * @return 201 with the reversal's location when recorded now; 200 when its key recorded it
+   *     earlier
+   */
+  @PostMapping("/{id}/reversal")
+  @PreAuthorize("hasAuthority('SCOPE_ledger:post')")
+  ResponseEntity<TransactionView> reverse(
+      @PathVariable UUID id, @Valid @RequestBody ReversalRequest request) {
+    return respond(reversals.reverse(id, request.idempotencyKey()));
   }
 
   /**
@@ -108,6 +138,13 @@ class TransactionsController {
               .toList());
     }
   }
+
+  /**
+   * A reversal to record.
+   *
+   * @param idempotencyKey the reversal's key, derived from its cause
+   */
+  record ReversalRequest(@NotBlank @Size(max = 200) String idempotencyKey) {}
 
   /**
    * One entry to post.

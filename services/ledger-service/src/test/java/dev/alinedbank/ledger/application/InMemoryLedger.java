@@ -6,6 +6,7 @@ import dev.alinedbank.ledger.domain.LedgerAccount;
 import dev.alinedbank.ledger.domain.Postings;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -55,6 +56,18 @@ final class InMemoryLedger implements Journal, AccountBalances {
   @Override
   public Optional<JournalTransaction> findByIdempotencyKey(String idempotencyKey) {
     return Optional.ofNullable(byKey.get(idempotencyKey));
+  }
+
+  @Override
+  public Optional<JournalTransaction> findReversalOf(UUID transactionId) {
+    return byKey.values().stream()
+        .filter(transaction -> transactionId.equals(transaction.reversesTransactionId()))
+        .findFirst();
+  }
+
+  @Override
+  public List<AccountEntry> entriesOf(UUID accountId, @Nullable EntryPosition after, int limit) {
+    throw new UnsupportedOperationException("Not needed by the use cases under test");
   }
 
   @Override

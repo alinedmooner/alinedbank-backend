@@ -47,6 +47,9 @@ public class HoldOperations {
   /** The source of the current instant. */
   private final Clock clock;
 
+  /** The source of hold and transaction identifiers. */
+  private final TimeOrderedIds ids;
+
   /**
    * Creates the use case.
    *
@@ -54,12 +57,15 @@ public class HoldOperations {
    * @param journal where capture transactions are recorded
    * @param balances the balances, locked for posting
    * @param clock the source of the current instant
+   * @param ids the source of hold and transaction identifiers
    */
-  HoldOperations(HoldStore store, Journal journal, AccountBalances balances, Clock clock) {
+  HoldOperations(
+      HoldStore store, Journal journal, AccountBalances balances, Clock clock, TimeOrderedIds ids) {
     this.store = store;
     this.journal = journal;
     this.balances = balances;
     this.clock = clock;
+    this.ids = ids;
   }
 
   /**
@@ -75,7 +81,7 @@ public class HoldOperations {
   public HoldResult place(PlaceHold request) {
     Hold requested =
         new Hold(
-            UUID.randomUUID(),
+            ids.next(),
             request.idempotencyKey(),
             request.accountId(),
             request.amount(),
@@ -138,7 +144,7 @@ public class HoldOperations {
     }
     JournalTransaction capture =
         hold.capture(
-            UUID.randomUUID(),
+            ids.next(),
             request.idempotencyKey(),
             request.amount(),
             held.account(),

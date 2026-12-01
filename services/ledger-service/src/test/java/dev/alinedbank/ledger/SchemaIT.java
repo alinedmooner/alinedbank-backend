@@ -13,22 +13,13 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The ledger's migrated schema: it follows the schema rules, holds the reference data and the
  * system accounts, and its constraints and privileges protect it. Writes the data dictionary to
  * {@code target/data-dictionary.md} for the brain.
  */
-@SpringBootTest
-class SchemaIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class SchemaIT extends LedgerIntegrationTest {
 
   @Test
   void followsTheSchemaRulesAndWritesItsDataDictionary() throws Exception {

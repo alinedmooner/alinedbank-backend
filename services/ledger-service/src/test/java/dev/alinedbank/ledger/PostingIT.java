@@ -15,12 +15,8 @@ import java.sql.SQLException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -29,14 +25,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * and read them back with {@code ledger:read}. A key derived from the cause makes a retry safe.
  * Every refusal is a problem details response with a stable code, and records nothing.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class PostingIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class PostingIT extends LedgerIntegrationTest {
 
   @Autowired MockMvcTester mvc;
 
