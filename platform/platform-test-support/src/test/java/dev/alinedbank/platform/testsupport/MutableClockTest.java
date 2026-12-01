@@ -17,8 +17,11 @@ class MutableClockTest {
   void standsStillUntilMoved() {
     MutableClock clock = MutableClock.at(START);
 
-    assertThat(clock.instant()).isEqualTo(START);
-    assertThat(clock.instant()).isEqualTo(START);
+    Instant first = clock.instant();
+    Instant second = clock.instant();
+
+    assertThat(first).isEqualTo(START);
+    assertThat(second).isEqualTo(first);
     assertThat(clock.getZone()).isEqualTo(ZoneOffset.UTC);
   }
 
