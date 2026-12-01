@@ -1,7 +1,8 @@
 package dev.alinedbank.gateway;
 
+import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Client;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 
 import dev.alinedbank.platform.testsupport.ContainerImages;
@@ -15,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -53,7 +53,6 @@ class GatewayIT {
   }
 
   @Autowired MockMvcTester mvc;
-  @Autowired ClientRegistrationRepository registrations;
 
   @BeforeEach
   void forgetRequests() {
@@ -151,9 +150,9 @@ class GatewayIT {
         mvc.get()
             .uri("/api/v1/accounts")
             .cookie(new Cookie("SESSION", "browser-session"), new Cookie("XSRF-TOKEN", "x"))
+            .with(oidcLogin())
             .with(
-                oidcLogin()
-                    .clientRegistration(registrations.findByRegistrationId("keycloak"))
+                oauth2Client("keycloak")
                     .accessToken(
                         new OAuth2AccessToken(
                             OAuth2AccessToken.TokenType.BEARER,
@@ -175,6 +174,16 @@ class GatewayIT {
   void unsafeRequestsNeedTheCsrfHeaderAndSigningOutIs204() {
     assertThat(mvc.post().uri("/logout").with(oidcLogin())).hasStatus(403);
 
-    assertThat(mvc.post().uri("/logout").with(oidcLogin()).with(csrf().asHeader())).hasStatus(204);
+    // As the front-end does: read the XSRF-TOKEN cookie, send it back in X-XSRF-TOKEN.
+    MvcTestResult page = mvc.get().uri("/api/v1/session").with(oidcLogin()).exchange();
+    Cookie xsrf = requireNonNull(page.getResponse().getCookie("XSRF-TOKEN"));
+
+    assertThat(
+            mvc.post()
+                .uri("/logout")
+                .with(oidcLogin())
+                .cookie(xsrf)
+                .header("X-XSRF-TOKEN", xsrf.getValue()))
+        .hasStatus(204);
   }
 }

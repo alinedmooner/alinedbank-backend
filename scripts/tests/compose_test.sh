@@ -63,6 +63,18 @@ assert_succeeds "ledger scopes put ledger-service in the audience" \
 assert_succeeds "only payment-service may request ledger:post" \
   realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
               | index("ledger:post")) | .clientId] == ["payment-service"]'
+assert_succeeds "the BFF signs customers in with the code flow and PKCE only" \
+  realm_has '[.clients[] | select(.clientId == "bff")
+              | select(.standardFlowEnabled and (.publicClient | not)
+                       and (.directAccessGrantsEnabled | not) and (.implicitFlowEnabled | not)
+                       and .attributes."pkce.code.challenge.method" == "S256")] | length == 1'
+assert_succeeds "the profile scope gives the names and locale the session greets with" \
+  realm_has '[.clientScopes[] | select(.name == "profile") | .protocolMappers[] | .config."claim.name"]
+             == ["given_name", "family_name", "preferred_username", "locale"]'
+assert_succeeds "customer tokens carry the customer id and reach account-service" \
+  realm_has '[.clients[] | select(.clientId == "bff") | .protocolMappers[]
+              | (.config."claim.name" // .config."included.custom.audience")]
+             == ["customer_id", "account-service"]'
 assert_succeeds "account scopes put account-service in the audience" \
   realm_has '[.clientScopes[] | select(.name | startswith("accounts:"))
               | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
