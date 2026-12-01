@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "14 days",
+  "semanticCommits": "enabled",
+  "semanticCommitScope": "deps",
+  "customManagers": [
+    {
+      "description": "Linter images and versions pinned in the Makefile and lefthook.yml",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/", "/^lefthook\\.yml$/"],
+      "matchStrings": [
+        "(?<depName>[a-z0-9./-]+/[a-z0-9-]+):(?<currentValue>v?[0-9][0-9.]*(-debian)?)",
+        "uvx --quiet (?<depName>[a-z0-9-]+)==(?<currentValue>[0-9.]+)"
+      ],
+      "datasourceTemplate": "{{#if (containsString depName '/')}}docker{{else}}pypi{{/if}}"
+    }
+  ],
+  "packageRules": [
+    {
+      "groupName": "spring",
+      "matchPackageNames": ["org.springframework.boot:**", "org.springframework.cloud:**"]
+    },
+    {
+      "groupName": "kafka",
+      "matchPackageNames": ["apache/kafka", "apache/kafka-native", "io.confluent:**", "confluentinc/**", "io.debezium:**", "quay.io/debezium/**"]
+    },
+    {
+      "groupName": "java quality toolchain",
+      "matchPackageNames": [
+        "com.google.errorprone:**",
+        "com.uber.nullaway:**",
+        "com.puppycrawl.tools:**",
+        "com.diffplug.spotless:**",
+        "com.google.googlejavaformat:**",
+        "org.jacoco:**",
+        "com.tngtech.archunit:**"
+      ]
+    },
+    {
+      "groupName": "linters",
+      "matchManagers": ["custom.regex", "npm"]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# YAML rules for workflows, Compose files, Spring configuration and Kubernetes manifests.
+extends: default
+
+ignore: |
+  node_modules/
+  target/
+  pnpm-lock.yaml
+
+rules:
+  line-length:
+    max: 120
+  # GitHub Actions uses `on:` as a key, which yamllint would read as a boolean.
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  indentation:
+    spaces: 2
+    indent-sequences: consistent

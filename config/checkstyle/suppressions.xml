@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!--
+  Code that is not written by hand is not checked. Anything else that needs an exception uses
+  @SuppressWarnings("checkstyle:<rule>") on the declaration, with a comment explaining why.
+-->
+<suppressions>
+    <suppress checks=".*" files="[\\/]target[\\/]generated-sources[\\/]"/>
+</suppressions>
