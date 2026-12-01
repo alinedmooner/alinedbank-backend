@@ -44,6 +44,15 @@ class SchemaRulesIT {
         COMMENT ON COLUMN account.currency_code IS 'Currency of the account.';
         COMMENT ON COLUMN account.overdraft_minor IS 'Overdraft limit in minor units.';
         COMMENT ON COLUMN account.opened_at IS 'When it was opened.';
+        CREATE FUNCTION refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RAISE EXCEPTION 'append-only';
+        END
+        $$;
+        COMMENT ON FUNCTION refuse_change() IS 'Refuses any change.';
+        CREATE TRIGGER account_append_only BEFORE UPDATE OR DELETE ON account
+          FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+        COMMENT ON TRIGGER account_append_only ON account IS 'Accounts are never changed.';
         """);
     execute(
         "bad",
@@ -59,6 +68,13 @@ class SchemaRulesIT {
           state status
         );
         COMMENT ON TABLE account IS 'Accounts.';
+        CREATE FUNCTION touch() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RETURN NEW;
+        END
+        $$;
+        CREATE TRIGGER account_touch BEFORE UPDATE ON account
+          FOR EACH ROW EXECUTE FUNCTION touch();
         """);
   }
 
@@ -87,7 +103,9 @@ class SchemaRulesIT {
               "account.balance_minor holds minor units but is integer, not bigint",
               "account.rate is double precision: use bigint minor units or numeric",
               "account.opened_at is a timestamp without time zone: use timestamptz",
-              "enum type status: use a lookup table or a CHECK constraint");
+              "enum type status: use a lookup table or a CHECK constraint",
+              "function touch has no comment",
+              "trigger account_touch on account has no comment");
     }
   }
 
@@ -104,7 +122,10 @@ class SchemaRulesIT {
           .contains("Currency of the account.")
           .contains("`account_pkey`")
           .contains("```mermaid")
-          .contains("currency ||--o{ account");
+          .contains("currency ||--o{ account")
+          .contains("Triggers:")
+          .contains("`account_append_only`: Accounts are never changed.")
+          .contains("FOR EACH STATEMENT EXECUTE FUNCTION refuse_change()");
     }
   }
 

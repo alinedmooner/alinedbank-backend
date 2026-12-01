@@ -18,6 +18,8 @@ import java.util.List;
  *   <li>Instants are {@code timestamptz}; amounts in minor units ({@code *_minor}) are {@code
  *       bigint}; no {@code money}, {@code real} or {@code double precision} columns.
  *   <li>No PostgreSQL enum types: lookup tables or {@code CHECK} constraints instead.
+ *   <li>Every function and trigger has a comment, since they carry rules a reader of the tables
+ *       would otherwise miss. Functions that belong to an extension are ignored.
  * </ul>
  */
 public final class SchemaRules {
@@ -108,6 +110,26 @@ public final class SchemaRules {
         SELECT 'enum type ' || t.typname || ': use a lookup table or a CHECK constraint'
         FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
         WHERE t.typtype = 'e' AND n.nspname = current_schema()
+        """,
+        found);
+    collect(
+        connection,
+        """
+        SELECT 'function ' || p.proname || ' has no comment'
+        FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = current_schema() AND obj_description(p.oid, 'pg_proc') IS NULL
+          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+        """,
+        found);
+    collect(
+        connection,
+        """
+        SELECT 'trigger ' || t.tgname || ' on ' || c.relname || ' has no comment'
+        FROM pg_trigger t
+        JOIN pg_class c ON c.oid = t.tgrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE NOT t.tgisinternal AND n.nspname = current_schema()
+          AND obj_description(t.oid, 'pg_trigger') IS NULL
         """,
         found);
     return found.stream().sorted().toList();

@@ -10,9 +10,10 @@ import java.util.List;
 
 /**
  * Generates a service's data dictionary in Markdown from its migrated database: an entity
- * relationship diagram (Mermaid) and, per table, its comment, columns, constraints and indexes.
- * Every service's schema test writes it to {@code target/data-dictionary.md}; it is copied to the
- * brain's {@code backend/data/<service>/dictionary.md}.
+ * relationship diagram (Mermaid); per table, its comment, columns, constraints, indexes and
+ * triggers; and the schema's functions with their comments. Every service's schema test writes it
+ * to {@code target/data-dictionary.md}; it is copied to the brain's {@code
+ * backend/data/<service>/dictionary.md}.
  */
 public final class DataDictionary {
 
@@ -61,6 +62,21 @@ public final class DataDictionary {
             ORDER BY c.relname
             """)) {
       table(connection, table, out);
+    }
+    List<String> functions =
+        strings(
+            connection,
+            """
+            SELECT '`' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')`: '
+                   || coalesce(obj_description(p.oid, 'pg_proc'), 'No description.')
+            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = current_schema()
+              AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+            ORDER BY p.proname
+            """);
+    if (!functions.isEmpty()) {
+      out.append("\n## Functions\n\n");
+      functions.forEach(function -> out.append("- ").append(escape(function)).append('\n'));
     }
     return out.toString();
   }
@@ -125,6 +141,19 @@ public final class DataDictionary {
         """
         SELECT '`' || indexname || '`: `' || indexdef || '`'
         FROM pg_indexes WHERE schemaname = current_schema() AND tablename = ? ORDER BY indexname
+        """,
+        table,
+        out);
+    list(
+        connection,
+        "Triggers",
+        """
+        SELECT '`' || tgname || '`: '
+               || coalesce(obj_description(oid, 'pg_trigger'), 'No description.')
+               || ' `' || pg_get_triggerdef(oid) || '`'
+        FROM pg_trigger
+        WHERE tgrelid = to_regclass(?)::oid AND NOT tgisinternal
+        ORDER BY tgname
         """,
         table,
         out);

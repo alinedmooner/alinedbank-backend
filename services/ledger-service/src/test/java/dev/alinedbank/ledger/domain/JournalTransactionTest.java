@@ -120,6 +120,37 @@ class JournalTransactionTest {
         .hasFieldOrPropertyWithValue("code", "reversal_of_reversal");
   }
 
+  @Test
+  void aRetryWithTheSameMovementIsRecognisedWhateverItsIdAndTime() {
+    JournalTransaction first =
+        draft("k").debit(nostro, Money.of(100, EUR)).credit(ana, Money.of(100, EUR)).post();
+    JournalTransaction retried =
+        JournalTransaction.draft(UUID.randomUUID(), "k", "DEPOSIT", NOW.plusSeconds(5), null)
+            .debit(nostro, Money.of(100, EUR))
+            .credit(ana, Money.of(100, EUR))
+            .post();
+    JournalTransaction otherAmount =
+        draft("k").debit(nostro, Money.of(101, EUR)).credit(ana, Money.of(101, EUR)).post();
+    JournalTransaction otherAccount =
+        draft("k").debit(nostro, Money.of(100, EUR)).credit(fees, Money.of(100, EUR)).post();
+    JournalTransaction otherType =
+        JournalTransaction.draft(UUID.randomUUID(), "k", "ADJUSTMENT", NOW, null)
+            .debit(nostro, Money.of(100, EUR))
+            .credit(ana, Money.of(100, EUR))
+            .post();
+    JournalTransaction otherReference =
+        JournalTransaction.draft(UUID.randomUUID(), "k", "DEPOSIT", NOW, "sepa-1")
+            .debit(nostro, Money.of(100, EUR))
+            .credit(ana, Money.of(100, EUR))
+            .post();
+
+    assertThat(first.sameMovementAs(retried)).isTrue();
+    assertThat(first.sameMovementAs(otherAmount)).isFalse();
+    assertThat(first.sameMovementAs(otherAccount)).isFalse();
+    assertThat(first.sameMovementAs(otherType)).isFalse();
+    assertThat(first.sameMovementAs(otherReference)).isFalse();
+  }
+
   private TransactionDraft draft(String idempotencyKey) {
     return JournalTransaction.draft(UUID.randomUUID(), idempotencyKey, "DEPOSIT", NOW, null);
   }

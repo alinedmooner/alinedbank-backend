@@ -5,6 +5,7 @@ import java.util.Currency;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -118,6 +119,21 @@ public record JournalTransaction(
         externalRef,
         id,
         entries.stream().map(Entry::mirrored).toList());
+  }
+
+  /**
+   * Tells whether another transaction moves the same money: same type, external reference, reversed
+   * transaction and entries, in the same order. The identifier, idempotency key and effective
+   * instant are ignored, as a retry of the same request gets new ones.
+   *
+   * @param other the other transaction
+   * @return {@code true} if recording either would have the same effect
+   */
+  public boolean sameMovementAs(JournalTransaction other) {
+    return type.equals(other.type)
+        && Objects.equals(externalRef, other.externalRef)
+        && Objects.equals(reversesTransactionId, other.reversesTransactionId)
+        && entries.equals(other.entries);
   }
 
   /**
