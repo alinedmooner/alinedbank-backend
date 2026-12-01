@@ -1,8 +1,9 @@
 package dev.alinedbank.ledger;
 
-import dev.alinedbank.events.EntryPosted;
 import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry;
+import java.nio.file.Path;
+import org.apache.avro.Schema;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -32,8 +33,15 @@ abstract class LedgerIntegrationTest {
    */
   @DynamicPropertySource
   static void database(DynamicPropertyRegistry registry) throws Exception {
+    // As infra/schema-registry/register-schemas.sh does: the .avsc files of schemas/.
     MockSchemaRegistry.getClientForScope(REGISTRY)
-        .register("ledger.entry-posted.v1-value", new AvroSchema(EntryPosted.getClassSchema()));
+        .register(
+            "ledger.entry-posted.v1-value",
+            new AvroSchema(
+                new Schema.Parser()
+                    .parse(
+                        Path.of("..", "..", "schemas", "ledger", "entry-posted.v1.avsc")
+                            .toFile())));
     LedgerDatabase.register(registry);
   }
 }

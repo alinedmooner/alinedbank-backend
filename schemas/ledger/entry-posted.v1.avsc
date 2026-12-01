@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "EntryPosted",
+  "namespace": "dev.alinedbank.events",
+  "doc": "An entry was recorded on a customer's ledger account. Topic ledger.entry-posted.v1, key: accountId, so the entries of one account arrive in the order they were recorded. One event per entry; the bank's own accounts publish none.",
+  "fields": [
+    {"name": "eventId", "type": "string", "doc": "UUID of this event, unique across all events; consumers deduplicate on it."},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the ledger recorded the transaction."},
+    {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Version of this schema."},
+    {"name": "accountId", "type": "string", "doc": "The ledger account (UUID)."},
+    {"name": "ownerRef", "type": "string", "doc": "The account of account-service this ledger account backs (UUID)."},
+    {"name": "transactionId", "type": "string", "doc": "The journal transaction (UUID, version 7, time-ordered)."},
+    {"name": "lineNumber", "type": "int", "doc": "Position of the entry in its transaction, from 1."},
+    {"name": "transactionType", "type": "string", "doc": "DEPOSIT, INTERNAL_TRANSFER, ADJUSTMENT, HOLD_CAPTURE or REVERSAL; new types may appear."},
+    {"name": "effectiveAt", "type": {"type": "long", "logicalType": "timestamp-micros"}, "doc": "When the movement takes effect for the customer."},
+    {"name": "externalRef", "type": ["null", "string"], "default": null, "doc": "The transaction's reference outside the ledger, such as a payment id, if any."},
+    {"name": "reversesTransactionId", "type": ["null", "string"], "default": null, "doc": "For a REVERSAL, the transaction it cancels."},
+    {"name": "side", "type": "string", "doc": "DEBIT (takes money from the customer) or CREDIT (gives money to the customer)."},
+    {"name": "amountMinor", "type": "long", "doc": "Amount of the entry, positive, in minor units of the currency."},
+    {"name": "currency", "type": "string", "doc": "ISO 4217 currency of the account."},
+    {"name": "ledgerBalanceMinor", "type": "long", "doc": "The account's ledger balance after the whole transaction (credits minus debits), in minor units; holds are not included."}
+  ]
+}

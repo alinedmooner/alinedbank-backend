@@ -64,7 +64,8 @@ class PostingTest {
           Set.of("DEPOSIT", "INTERNAL_TRANSFER", "ADJUSTMENT", "REVERSAL", "HOLD_CAPTURE")
               ::contains,
           Clock.fixed(NOW, ZoneOffset.UTC),
-          new TimeOrderedIds(Clock.fixed(NOW, ZoneOffset.UTC)));
+          new TimeOrderedIds(Clock.fixed(NOW, ZoneOffset.UTC)),
+          (transaction, balancesAfter) -> {});
 
   @BeforeEach
   void openAccounts() {

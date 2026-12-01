@@ -58,6 +58,9 @@ public class Posting {
   /** The source of transaction identifiers. */
   private final TimeOrderedIds ids;
 
+  /** Where the recorded entries are published. */
+  private final LedgerEvents events;
+
   /**
    * Creates the use case.
    *
@@ -66,18 +69,21 @@ public class Posting {
    * @param types the known transaction types
    * @param clock the source of the effective instant
    * @param ids the source of transaction identifiers
+   * @param events where the recorded entries are published
    */
   Posting(
       Journal journal,
       AccountBalances balances,
       TransactionTypes types,
       Clock clock,
-      TimeOrderedIds ids) {
+      TimeOrderedIds ids,
+      LedgerEvents events) {
     this.journal = journal;
     this.balances = balances;
     this.types = types;
     this.clock = clock;
     this.ids = ids;
+    this.events = events;
   }
 
   /**
@@ -130,8 +136,9 @@ public class Posting {
       }
     }
     JournalTransaction transaction = draft.post();
-    Postings.apply(locked, transaction);
+    Map<UUID, AccountBalance> after = Postings.apply(locked, transaction);
     if (journal.record(transaction)) {
+      events.entriesPosted(transaction, after);
       return new PostingResult(transaction, false);
     }
     return earlierAnswer(transaction)

@@ -50,6 +50,9 @@ public class HoldOperations {
   /** The source of hold and transaction identifiers. */
   private final TimeOrderedIds ids;
 
+  /** Where the entries of captures are published. */
+  private final LedgerEvents events;
+
   /**
    * Creates the use case.
    *
@@ -58,14 +61,21 @@ public class HoldOperations {
    * @param balances the balances, locked for posting
    * @param clock the source of the current instant
    * @param ids the source of hold and transaction identifiers
+   * @param events where the entries of captures are published
    */
   HoldOperations(
-      HoldStore store, Journal journal, AccountBalances balances, Clock clock, TimeOrderedIds ids) {
+      HoldStore store,
+      Journal journal,
+      AccountBalances balances,
+      Clock clock,
+      TimeOrderedIds ids,
+      LedgerEvents events) {
     this.store = store;
     this.journal = journal;
     this.balances = balances;
     this.clock = clock;
     this.ids = ids;
+    this.events = events;
   }
 
   /**
@@ -152,10 +162,11 @@ public class HoldOperations {
             now());
     Map<UUID, AccountBalance> released = new HashMap<>(locked);
     released.put(hold.accountId(), held.release(hold.amount().amountMinor()));
-    Postings.apply(released, capture);
+    Map<UUID, AccountBalance> after = Postings.apply(released, capture);
     if (!journal.record(capture)) {
       throw LedgerFailures.idempotencyKeyReused(request.idempotencyKey());
     }
+    events.entriesPosted(capture, after);
     store.resolve(hold.id(), HoldStatus.CAPTURED, capture.id());
     return new CaptureResult(hold.resolve(HoldStatus.CAPTURED, capture.id()), capture, false);
   }

@@ -59,7 +59,7 @@ class LedgerVerificationIT extends LedgerIntegrationTest {
     for (int step = 0; step < 300; step++) {
       UUID ana = customers.get(random.nextInt(customers.size()));
       UUID luis = customers.get(random.nextInt(customers.size()));
-      long amount = 1 + random.nextInt(20_000);
+      long amount = 1L + random.nextInt(20_000);
       try {
         switch (random.nextInt(5)) {
           case 0 -> move("rail:" + step, "DEPOSIT", EUR_NOSTRO, ana, amount);
