@@ -7,6 +7,7 @@ import static dev.alinedbank.ledger.LedgerFixtures.customer;
 import static dev.alinedbank.ledger.LedgerFixtures.drift;
 import static dev.alinedbank.ledger.LedgerFixtures.execute;
 import static dev.alinedbank.ledger.LedgerFixtures.number;
+import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
@@ -47,7 +48,7 @@ class PostingIT {
     MvcTestResult posted = post(transfer(key, EUR_NOSTRO, ana, 10_000, "EUR"));
 
     assertThat(posted).hasStatus(201);
-    String id = posted.getResponse().getHeader("Location").replaceAll(".*/", "");
+    String id = idFromLocation(posted);
     assertThat(posted).bodyJson().extractingPath("$.id").isEqualTo(id);
     assertThat(posted).bodyJson().extractingPath("$.idempotencyKey").isEqualTo(key);
     assertThat(posted)
@@ -90,10 +91,7 @@ class PostingIT {
     MvcTestResult retry = post(transfer(key, EUR_NOSTRO, ana, 500, "EUR"));
 
     assertThat(retry).hasStatusOk();
-    assertThat(retry)
-        .bodyJson()
-        .extractingPath("$.id")
-        .isEqualTo(first.getResponse().getHeader("Location").replaceAll(".*/", ""));
+    assertThat(retry).bodyJson().extractingPath("$.id").isEqualTo(idFromLocation(first));
     assertThat(creditBalance(ana)).isEqualTo(500);
     assertThat(post(transfer(key, EUR_NOSTRO, ana, 501, "EUR")))
         .hasStatus(409)
@@ -179,6 +177,10 @@ class PostingIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(transfer("t:" + UUID.randomUUID(), EUR_NOSTRO, ana, 1, "EUR")))
         .hasStatus(401);
+  }
+
+  private static String idFromLocation(MvcTestResult created) {
+    return requireNonNull(created.getResponse().getHeader("Location")).replaceAll(".*/", "");
   }
 
   private MvcTestResult post(String body) {

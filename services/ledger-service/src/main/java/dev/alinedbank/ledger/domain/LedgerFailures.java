@@ -15,6 +15,12 @@ import java.util.UUID;
  *   <li>{@code insufficient_funds}: a customer's available balance would go negative.
  *   <li>{@code account_not_open}: an account that is blocked or closed was posted to.
  *   <li>{@code reversal_of_reversal}: a reversal cannot itself be reversed.
+ *   <li>{@code idempotency_key_reused}: a key already recorded another movement.
+ *   <li>{@code account_not_found}: a posting names an account the ledger does not have.
+ *   <li>{@code unknown_transaction_type}: a posting names a type the ledger does not have.
+ *   <li>{@code transaction_not_found}: no transaction has the identifier asked for.
+ *   <li>{@code ledger_busy}: the accounts stayed locked by other postings for too long; retrying
+ *       with the same key is safe.
  * </ul>
  */
 public final class LedgerFailures {
@@ -73,6 +79,74 @@ public final class LedgerFailures {
         "account_not_open",
         "The account is " + status.name().toLowerCase(Locale.ROOT),
         accountId);
+  }
+
+  /**
+   * A key that already recorded a different movement.
+   *
+   * @param idempotencyKey the key
+   * @return the failure
+   */
+  public static DomainException idempotencyKeyReused(String idempotencyKey) {
+    return new DomainException(
+        ErrorCategory.CONFLICT,
+        "idempotency_key_reused",
+        "The idempotency key already recorded a different transaction",
+        idempotencyKey);
+  }
+
+  /**
+   * A posting to an account the ledger does not have.
+   *
+   * @param accountId the account
+   * @return the failure
+   */
+  public static DomainException accountNotFound(UUID accountId) {
+    return new DomainException(
+        ErrorCategory.UNPROCESSABLE,
+        "account_not_found",
+        "The ledger has no such account",
+        accountId);
+  }
+
+  /**
+   * A posting with a type the ledger does not have.
+   *
+   * @param type the type
+   * @return the failure
+   */
+  public static DomainException unknownTransactionType(String type) {
+    return new DomainException(
+        ErrorCategory.UNPROCESSABLE,
+        "unknown_transaction_type",
+        "The ledger has no such transaction type",
+        type);
+  }
+
+  /**
+   * A transaction that does not exist.
+   *
+   * @param transactionId its identifier
+   * @return the failure
+   */
+  public static DomainException transactionNotFound(UUID transactionId) {
+    return new DomainException(
+        ErrorCategory.NOT_FOUND,
+        "transaction_not_found",
+        "The ledger has no such transaction",
+        transactionId);
+  }
+
+  /**
+   * Accounts that stayed locked by other postings for longer than the lock timeout.
+   *
+   * @return the failure
+   */
+  public static DomainException busy() {
+    return new DomainException(
+        ErrorCategory.UNAVAILABLE,
+        "ledger_busy",
+        "The accounts are busy; retry with the same idempotency key");
   }
 
   /**

@@ -47,24 +47,30 @@ class JdbcJournal implements Journal {
   }
 
   @Override
-  public void record(JournalTransaction transaction) {
+  public boolean record(JournalTransaction transaction) {
     if (!TransactionSynchronizationManager.isActualTransactionActive()) {
       throw new IllegalStateException(
           "The journal records only inside a database transaction: its rules are checked at commit");
     }
-    jdbc.sql(
-            """
-            INSERT INTO journal_transaction
-              (id, idempotency_key, type_code, effective_at, external_ref, reverses_transaction_id)
-            VALUES (:id, :key, :type, :effectiveAt, :externalRef, :reverses)
-            """)
-        .param("id", transaction.id())
-        .param("key", transaction.idempotencyKey())
-        .param("type", transaction.type())
-        .param("effectiveAt", OffsetDateTime.ofInstant(transaction.effectiveAt(), ZoneOffset.UTC))
-        .param("externalRef", transaction.externalRef(), Types.VARCHAR)
-        .param("reverses", transaction.reversesTransactionId(), Types.OTHER)
-        .update();
+    int inserted =
+        jdbc.sql(
+                """
+                INSERT INTO journal_transaction
+                  (id, idempotency_key, type_code, effective_at, external_ref, reverses_transaction_id)
+                VALUES (:id, :key, :type, :effectiveAt, :externalRef, :reverses)
+                ON CONFLICT (idempotency_key) DO NOTHING
+                """)
+            .param("id", transaction.id())
+            .param("key", transaction.idempotencyKey())
+            .param("type", transaction.type())
+            .param(
+                "effectiveAt", OffsetDateTime.ofInstant(transaction.effectiveAt(), ZoneOffset.UTC))
+            .param("externalRef", transaction.externalRef(), Types.VARCHAR)
+            .param("reverses", transaction.reversesTransactionId(), Types.OTHER)
+            .update();
+    if (inserted == 0) {
+      return false;
+    }
     for (Entry entry : transaction.entries()) {
       jdbc.sql(
               """
@@ -78,6 +84,7 @@ class JdbcJournal implements Journal {
           .param("amount", entry.amount().amountMinor())
           .update();
     }
+    return true;
   }
 
   @Override

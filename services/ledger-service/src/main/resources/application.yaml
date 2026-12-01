@@ -34,3 +34,8 @@ server:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+
+ledger:
+  persistence:
+    # How long a posting waits for its accounts before answering 503 ledger_busy.
+    lock-timeout: ${LEDGER_LOCK_TIMEOUT:2s}

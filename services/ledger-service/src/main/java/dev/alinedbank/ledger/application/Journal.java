@@ -12,15 +12,18 @@ import java.util.UUID;
 public interface Journal {
 
   /**
-   * Records a transaction and its entries.
+   * Records a transaction and its entries, unless its idempotency key is already recorded. A
+   * concurrent request with the same key is waited for: if it commits, this call records nothing.
    *
    * @param transaction the transaction, already valid in the domain
+   * @return {@code true} if it was recorded; {@code false} if its key already recorded a
+   *     transaction, which {@link #findByIdempotencyKey} returns
    * @throws IllegalStateException if no database transaction is active, since the journal's rules
    *     are checked when it commits
-   * @throws org.springframework.dao.DuplicateKeyException if its idempotency key is already
-   *     recorded, or the transaction it reverses is already reversed
+   * @throws org.springframework.dao.DuplicateKeyException if the transaction it reverses is already
+   *     reversed
    */
-  void record(JournalTransaction transaction);
+  boolean record(JournalTransaction transaction);
 
   /**
    * Finds a recorded transaction.
