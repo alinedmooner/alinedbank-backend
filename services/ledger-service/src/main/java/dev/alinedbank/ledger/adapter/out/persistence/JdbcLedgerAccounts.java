@@ -1,6 +1,7 @@
 package dev.alinedbank.ledger.adapter.out.persistence;
 
 import dev.alinedbank.ledger.application.LedgerAccounts;
+import dev.alinedbank.ledger.domain.AccountBalance;
 import dev.alinedbank.ledger.domain.AccountClass;
 import dev.alinedbank.ledger.domain.AccountStatus;
 import dev.alinedbank.ledger.domain.LedgerAccount;
@@ -8,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -56,6 +58,74 @@ class JdbcLedgerAccounts implements LedgerAccounts {
         .stream()
         .map(Currency::getInstance)
         .collect(Collectors.toUnmodifiableSet());
+  }
+
+  @Override
+  public Optional<LedgerAccount> find(UUID id) {
+    return jdbc.sql(SELECT_ACCOUNT + " WHERE a.id = ?")
+        .param(id)
+        .query((row, number) -> account(row))
+        .optional();
+  }
+
+  @Override
+  public Optional<LedgerAccount> findByOwner(UUID ownerRef) {
+    return jdbc.sql(SELECT_ACCOUNT + " WHERE a.owner_ref = ?")
+        .param(ownerRef)
+        .query((row, number) -> account(row))
+        .optional();
+  }
+
+  @Override
+  public boolean open(LedgerAccount account) {
+    return jdbc.sql(
+                """
+                INSERT INTO ledger_account
+                  (id, code, purpose_code, currency_code, owner_ref, overdraft_limit_minor, status)
+                VALUES (:id, :code, :purpose, :currency, :owner, :overdraft, :status)
+                ON CONFLICT (owner_ref) WHERE owner_ref IS NOT NULL DO NOTHING
+                """)
+            .param("id", account.id())
+            .param("code", account.code())
+            .param("purpose", account.purpose())
+            .param("currency", account.currency().getCurrencyCode())
+            .param("owner", account.ownerRef())
+            .param("overdraft", account.overdraftLimitMinor())
+            .param("status", account.status().name())
+            .update()
+        == 1;
+  }
+
+  @Override
+  public Optional<AccountBalance> balance(UUID id) {
+    return jdbc.sql(
+            """
+            SELECT a.id, a.code, a.purpose_code, p.class_code, a.currency_code, a.owner_ref,
+                   a.overdraft_limit_minor, a.status,
+                   b.posted_debits_minor, b.posted_credits_minor, b.held_minor
+            FROM ledger_account a
+            JOIN account_purpose p ON p.code = a.purpose_code
+            JOIN account_balance b ON b.account_id = a.id
+            WHERE a.id = ?
+            """)
+        .param(id)
+        .query((row, number) -> balance(row))
+        .optional();
+  }
+
+  /**
+   * Maps a row of an account joined with its balance.
+   *
+   * @param row the row
+   * @return the account with its balance
+   * @throws SQLException if a column cannot be read
+   */
+  static AccountBalance balance(ResultSet row) throws SQLException {
+    return new AccountBalance(
+        account(row),
+        row.getLong("posted_debits_minor"),
+        row.getLong("posted_credits_minor"),
+        row.getLong("held_minor"));
   }
 
   /**

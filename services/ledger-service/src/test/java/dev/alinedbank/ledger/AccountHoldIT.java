@@ -13,9 +13,6 @@ import java.sql.Statement;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Holds in PostgreSQL, checked with SQL that bypasses the service. The database keeps
@@ -23,13 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * cannot afford. A hold is resolved once, a capture must be a HOLD_CAPTURE transaction debiting the
  * hold's account by at most its amount, and nobody changes or deletes holds.
  */
-@SpringBootTest
-class AccountHoldIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class AccountHoldIT extends LedgerIntegrationTest {
 
   @Test
   void heldAmountsFollowPlacementsAndResolutions() throws SQLException {

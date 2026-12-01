@@ -7,6 +7,7 @@ import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.jayway.jsonpath.JsonPath;
 import dev.alinedbank.ledger.application.HoldOperations;
 import dev.alinedbank.ledger.application.HoldOperations.PlaceHold;
 import dev.alinedbank.ledger.application.Posting;
@@ -20,12 +21,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -35,14 +32,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * with {@code ledger:read} read an account, its balance, and its entries newest first, a page at a
  * time.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class LedgerAccountsIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class LedgerAccountsIT extends LedgerIntegrationTest {
 
   @Autowired MockMvcTester mvc;
   @Autowired Posting posting;
@@ -117,7 +107,7 @@ class LedgerAccountsIT {
   }
 
   @Test
-  void listsEntriesNewestFirstAPageAtATime() {
+  void listsEntriesNewestFirstAPageAtATime() throws Exception {
     UUID ana = UUID.fromString(idFromLocation(open(UUID.randomUUID(), "EUR")));
     move("first:" + ana, EUR_NOSTRO, ana, 100);
     move("second:" + ana, EUR_NOSTRO, ana, 200);
@@ -133,10 +123,7 @@ class LedgerAccountsIT {
     assertThat(first).bodyJson().extractingPath("$.items[1].type").isEqualTo("INTERNAL_TRANSFER");
     assertThat(first).bodyJson().extractingPath("$.pageInfo.hasMore").isEqualTo(true);
     String cursor =
-        String.valueOf(
-            requireNonNull(
-                com.jayway.jsonpath.JsonPath.read(
-                    first.getResponse().getContentAsString(), "$.pageInfo.nextCursor")));
+        JsonPath.read(first.getResponse().getContentAsString(), "$.pageInfo.nextCursor");
 
     MvcTestResult second =
         read("/internal/v1/accounts/" + ana + "/entries?limit=2&cursor=" + cursor);

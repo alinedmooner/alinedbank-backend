@@ -5,26 +5,15 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * Other services read the chart of accounts with the {@code ledger:read} scope, and only with it.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class ChartOfAccountsIT {
+class ChartOfAccountsIT extends LedgerIntegrationTest {
 
   @Autowired MockMvcTester mvc;
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
 
   @Test
   void listsTheSystemAccountsOfACurrencyWithTheirClass() {

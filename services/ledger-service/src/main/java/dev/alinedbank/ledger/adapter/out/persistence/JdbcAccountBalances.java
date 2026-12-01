@@ -76,12 +76,7 @@ class JdbcAccountBalances implements AccountBalances {
             WHERE a.id IN (:ids)
             """)
         .param("ids", locked)
-        .query((row, number) ->
-            new AccountBalance(
-                JdbcLedgerAccounts.account(row),
-                row.getLong("posted_debits_minor"),
-                row.getLong("posted_credits_minor"),
-                row.getLong("held_minor")))
+        .query((row, number) -> JdbcLedgerAccounts.balance(row))
         .list()
         .stream()
         .collect(Collectors.toUnmodifiableMap(balance -> balance.account().id(), b -> b));

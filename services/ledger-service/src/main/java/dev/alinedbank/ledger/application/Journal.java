@@ -1,8 +1,10 @@
 package dev.alinedbank.ledger.application;
 
 import dev.alinedbank.ledger.domain.JournalTransaction;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The journal: where balanced transactions are recorded, never to be changed. The database checks
@@ -40,4 +42,22 @@ public interface Journal {
    * @return the transaction with its entries, or empty if the key was never used
    */
   Optional<JournalTransaction> findByIdempotencyKey(String idempotencyKey);
+
+  /**
+   * Finds the reversal of a transaction.
+   *
+   * @param transactionId the reversed transaction
+   * @return its reversal, or empty if it was not reversed
+   */
+  Optional<JournalTransaction> findReversalOf(UUID transactionId);
+
+  /**
+   * Lists an account's entries, newest transaction first.
+   *
+   * @param accountId the account
+   * @param after the position to continue after, or {@code null} for the newest entries
+   * @param limit the most entries to return
+   * @return the entries, with their transactions' type, instants and reference
+   */
+  List<AccountEntry> entriesOf(UUID accountId, @Nullable EntryPosition after, int limit);
 }

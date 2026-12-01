@@ -18,10 +18,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -31,8 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * does not balance in every currency, entries added to a recorded transaction, a reversal that does
  * not mirror its original, and any change or deletion, by the service's role or by the owner.
  */
-@SpringBootTest
-class JournalIT {
+class JournalIT extends LedgerIntegrationTest {
 
   private static final Instant NOW = Instant.parse("2026-12-01T09:00:00Z");
   private static final Currency EUR = Currency.getInstance("EUR");
@@ -47,11 +43,6 @@ class JournalIT {
           0,
           AccountStatus.OPEN);
   private static final UUID MXN_NOSTRO = UUID.fromString("00000000-0000-4000-8000-00000000d001");
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
 
   @Autowired Journal journal;
 

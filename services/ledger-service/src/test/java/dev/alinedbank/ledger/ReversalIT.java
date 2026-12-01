@@ -20,12 +20,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -34,14 +30,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * entries, idempotently by the reversal's key. A reversal is never reversed, and it may not
  * overdraw a customer.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class ReversalIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class ReversalIT extends LedgerIntegrationTest {
 
   @Autowired MockMvcTester mvc;
   @Autowired Posting posting;

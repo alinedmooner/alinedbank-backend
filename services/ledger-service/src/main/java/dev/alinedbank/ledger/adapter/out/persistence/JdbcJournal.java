@@ -1,5 +1,7 @@
 package dev.alinedbank.ledger.adapter.out.persistence;
 
+import dev.alinedbank.ledger.application.AccountEntry;
+import dev.alinedbank.ledger.application.EntryPosition;
 import dev.alinedbank.ledger.application.Journal;
 import dev.alinedbank.ledger.domain.Entry;
 import dev.alinedbank.ledger.domain.JournalTransaction;
@@ -95,6 +97,50 @@ class JdbcJournal implements Journal {
   @Override
   public Optional<JournalTransaction> findByIdempotencyKey(String idempotencyKey) {
     return load(SELECT_TRANSACTION + " WHERE idempotency_key = ?", idempotencyKey);
+  }
+
+  @Override
+  public Optional<JournalTransaction> findReversalOf(UUID transactionId) {
+    return load(SELECT_TRANSACTION + " WHERE reverses_transaction_id = ?", transactionId);
+  }
+
+  @Override
+  public List<AccountEntry> entriesOf(UUID accountId, @Nullable EntryPosition after, int limit) {
+    String query =
+        """
+        SELECT e.transaction_id, e.line_number, e.side, e.amount_minor, a.currency_code,
+               t.type_code, t.effective_at, t.recorded_at, t.external_ref
+        FROM journal_entry e
+        JOIN journal_transaction t ON t.id = e.transaction_id
+        JOIN ledger_account a ON a.id = e.account_id
+        WHERE e.account_id = :account %s
+        ORDER BY e.transaction_id DESC, e.line_number DESC
+        LIMIT :limit
+        """;
+    JdbcClient.StatementSpec statement =
+        after == null
+            ? jdbc.sql(query.formatted(""))
+            : jdbc.sql(
+                    query.formatted(
+                        "AND (e.transaction_id, e.line_number) < (:afterTransaction, :afterLine)"))
+                .param("afterTransaction", after.transactionId())
+                .param("afterLine", after.lineNumber());
+    return statement
+        .param("account", accountId)
+        .param("limit", limit)
+        .query((row, number) ->
+            new AccountEntry(
+                row.getObject("transaction_id", UUID.class),
+                row.getInt("line_number"),
+                row.getString("type_code"),
+                row.getObject("effective_at", OffsetDateTime.class).toInstant(),
+                row.getObject("recorded_at", OffsetDateTime.class).toInstant(),
+                Side.fromCode(row.getString("side")),
+                Money.of(
+                    row.getLong("amount_minor"),
+                    Currency.getInstance(row.getString("currency_code"))),
+                row.getString("external_ref")))
+        .list();
   }
 
   /**

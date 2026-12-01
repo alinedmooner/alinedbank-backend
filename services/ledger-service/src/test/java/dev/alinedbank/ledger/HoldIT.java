@@ -33,12 +33,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -47,14 +43,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * its amount (the rest is given back), released or expired, each exactly once. Under concurrency,
  * holds never exceed the available balance, and a capture racing a release leaves one winner.
  */
-@SpringBootTest(properties = "ledger.persistence.lock-timeout=20s")
-@AutoConfigureMockMvc
-class HoldIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class HoldIT extends LedgerIntegrationTest {
 
   @Autowired MockMvcTester mvc;
   @Autowired Posting posting;

@@ -26,22 +26,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Postings under concurrency: accounts are locked in a fixed order, so concurrent debits never
  * overdraw a customer. Concurrent requests with one key record one transaction, and transfers in
  * opposite directions do not deadlock.
  */
-@SpringBootTest(properties = "ledger.persistence.lock-timeout=20s")
-class PostingConcurrencyIT {
-
-  @DynamicPropertySource
-  static void database(DynamicPropertyRegistry registry) {
-    LedgerDatabase.register(registry);
-  }
+class PostingConcurrencyIT extends LedgerIntegrationTest {
 
   @Autowired Posting posting;
 
