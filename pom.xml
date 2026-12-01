@@ -18,6 +18,7 @@
 
     <modules>
         <module>platform/platform-money</module>
+        <module>platform/platform-test-support</module>
     </modules>
 
     <properties>
