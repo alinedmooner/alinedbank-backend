@@ -24,6 +24,7 @@
         <module>platform/platform-outbox</module>
         <module>platform/platform-messaging</module>
         <module>platform/platform-idempotency</module>
+        <module>platform/platform-observability</module>
     </modules>
 
     <properties>
@@ -83,6 +84,11 @@
             <dependency>
                 <groupId>dev.alinedbank</groupId>
                 <artifactId>platform-money</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-observability</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
