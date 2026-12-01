@@ -19,6 +19,7 @@
     <modules>
         <module>platform/platform-money</module>
         <module>platform/platform-test-support</module>
+        <module>platform/platform-web</module>
     </modules>
 
     <properties>
@@ -59,6 +60,21 @@
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-money</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-test-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-web</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.jqwik</groupId>
@@ -214,7 +230,12 @@
                                     <version>[3.9.9,)</version>
                                 </requireMavenVersion>
                                 <banDuplicatePomDependencyVersions/>
-                                <banDynamicVersions/>
+                                <banDynamicVersions>
+                                    <!-- Reactor modules are SNAPSHOTs by design; everything else must be pinned. -->
+                                    <ignores>
+                                        <ignore>dev.alinedbank:*</ignore>
+                                    </ignores>
+                                </banDynamicVersions>
                                 <requireUpperBoundDeps/>
                                 <bannedDependencies>
                                     <excludes>
