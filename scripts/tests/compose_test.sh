@@ -57,11 +57,14 @@ assert_succeeds "service clients use client credentials only" \
               | select(.serviceAccountsEnabled and (.standardFlowEnabled | not)
                        and (.directAccessGrantsEnabled | not))] | length == 2'
 assert_succeeds "ledger scopes put ledger-service in the audience" \
-  realm_has '[.clientScopes[] | select(.name == "ledger:post" or .name == "ledger:read")
+  realm_has '[.clientScopes[] | select(.name | startswith("ledger:"))
               | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
-              | .config."included.custom.audience"] == ["ledger-service", "ledger-service"]'
+              | .config."included.custom.audience"] == ["ledger-service", "ledger-service", "ledger-service"]'
 assert_succeeds "only payment-service may request ledger:post" \
   realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
               | index("ledger:post")) | .clientId] == ["payment-service"]'
+assert_succeeds "only account-service may request ledger:accounts" \
+  realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
+              | index("ledger:accounts")) | .clientId] == ["account-service"]'
 
 finish
