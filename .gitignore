@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Node tooling
+node_modules/
+
+# Python tooling
+.venv/
+__pycache__/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
