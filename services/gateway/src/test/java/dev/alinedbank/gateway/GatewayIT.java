@@ -1,0 +1,180 @@
+package dev.alinedbank.gateway;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+
+import dev.alinedbank.platform.testsupport.ContainerImages;
+import jakarta.servlet.http.Cookie;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.testcontainers.containers.GenericContainer;
+
+/**
+ * The BFF as the front-end's conventions describe it. Sign-in and registration start an
+ * authorization code flow with PKCE at Keycloak; the session lives in Valkey behind a {@code
+ * SESSION} cookie ({@code HttpOnly; Secure; SameSite=Strict}); {@code GET /api/v1/session} is 401
+ * problem details without a session, never a redirect; unsafe requests need the {@code
+ * X-XSRF-TOKEN} header; sign-out answers 204. Customer requests under {@code /api/v1} reach the
+ * services with the customer's access token and without the browser's cookies.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class GatewayIT {
+
+  static final GenericContainer<?> VALKEY =
+      new GenericContainer<>(ContainerImages.VALKEY).withExposedPorts(6379);
+  static final StubServer ACCOUNTS = StubServer.start("{\"items\": [], \"totals\": []}");
+
+  @DynamicPropertySource
+  static void environment(DynamicPropertyRegistry registry) {
+    VALKEY.start();
+    registry.add("spring.data.redis.host", VALKEY::getHost);
+    registry.add("spring.data.redis.port", () -> VALKEY.getMappedPort(6379));
+    registry.add("ACCOUNT_SERVICE_URL", ACCOUNTS::url);
+    registry.add("OAUTH_AUTHORIZATION_URI", () -> "http://keycloak.test/auth");
+    registry.add("OAUTH_TOKEN_URI", () -> "http://keycloak.test/token");
+    registry.add("OAUTH_JWK_SET_URI", () -> "http://keycloak.test/certs");
+    registry.add("OAUTH_USER_INFO_URI", () -> "http://keycloak.test/userinfo");
+    registry.add("OAUTH_END_SESSION_URI", () -> "http://keycloak.test/logout");
+  }
+
+  @Autowired MockMvcTester mvc;
+  @Autowired ClientRegistrationRepository registrations;
+
+  @BeforeEach
+  void forgetRequests() {
+    ACCOUNTS.clear();
+  }
+
+  @Test
+  void withoutASessionTheSessionIsA401ProblemNotARedirect() {
+    assertThat(mvc.get().uri("/api/v1/session"))
+        .hasStatus(401)
+        .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("unauthenticated");
+    assertThat(mvc.get().uri("/api/v1/accounts")).hasStatus(401);
+    assertThat(ACCOUNTS.received()).isEmpty();
+  }
+
+  @Test
+  void signingInStartsAnAuthorizationCodeFlowWithPkceInAStrictSession() {
+    MvcTestResult started = mvc.get().uri("/oauth2/authorization/keycloak").exchange();
+
+    assertThat(started).hasStatus(302);
+    String location = started.getResponse().getHeader("Location");
+    assertThat(location)
+        .startsWith("http://keycloak.test/auth?")
+        .contains("response_type=code")
+        .contains("code_challenge=")
+        .contains("code_challenge_method=S256")
+        .contains("scope=openid")
+        .doesNotContain("prompt=");
+    assertThat(String.join("\n", started.getResponse().getHeaders("Set-Cookie")))
+        .contains("SESSION=")
+        .contains("HttpOnly")
+        .contains("Secure")
+        .containsIgnoringCase("SameSite=Strict");
+  }
+
+  @Test
+  void registeringAsksKeycloakForItsSignUpPage() {
+    MvcTestResult started =
+        mvc.get().uri("/oauth2/authorization/keycloak").param("prompt", "create").exchange();
+
+    assertThat(started).hasStatus(302);
+    assertThat(started.getResponse().getHeader("Location")).contains("prompt=create");
+  }
+
+  @Test
+  void theSessionDescribesTheSignedInCustomer() {
+    String customer = UUID.randomUUID().toString();
+
+    MvcTestResult session =
+        mvc.get()
+            .uri("/api/v1/session")
+            .with(
+                oidcLogin()
+                    .idToken(token ->
+                        token
+                            .claim("customer_id", customer)
+                            .claim("given_name", "Ana")
+                            .claim("market", "ES")
+                            .claim("customer_status", "ACTIVE")
+                            .claim("locale", "es-ES")))
+            .exchange();
+
+    assertThat(session).hasStatusOk();
+    assertThat(session).bodyJson().extractingPath("$.customer.id").isEqualTo(customer);
+    assertThat(session).bodyJson().extractingPath("$.customer.displayName").isEqualTo("Ana");
+    assertThat(session).bodyJson().extractingPath("$.customer.market").isEqualTo("ES");
+    assertThat(session).bodyJson().extractingPath("$.customer.status").isEqualTo("ACTIVE");
+    assertThat(session).bodyJson().extractingPath("$.customer.locale").isEqualTo("es-ES");
+    assertThat(session).bodyJson().extractingPath("$.idleTimeoutSeconds").isEqualTo(300);
+    assertThat(String.join("\n", session.getResponse().getHeaders("Set-Cookie")))
+        .contains("XSRF-TOKEN=");
+  }
+
+  @Test
+  void aNewCustomerWithoutAttributesIsPendingKyc() {
+    MvcTestResult session =
+        mvc.get()
+            .uri("/api/v1/session")
+            .with(
+                oidcLogin()
+                    .idToken(token -> token.subject("kc-user-1").claim("given_name", "Luis")))
+            .exchange();
+
+    assertThat(session).hasStatusOk();
+    assertThat(session).bodyJson().extractingPath("$.customer.id").isEqualTo("kc-user-1");
+    assertThat(session).bodyJson().extractingPath("$.customer.status").isEqualTo("PENDING_KYC");
+  }
+
+  @Test
+  void accountsReachAccountServiceWithTheCustomersTokenAndWithoutCookies() {
+    MvcTestResult proxied =
+        mvc.get()
+            .uri("/api/v1/accounts")
+            .cookie(new Cookie("SESSION", "browser-session"), new Cookie("XSRF-TOKEN", "x"))
+            .with(
+                oidcLogin()
+                    .clientRegistration(registrations.findByRegistrationId("keycloak"))
+                    .accessToken(
+                        new OAuth2AccessToken(
+                            OAuth2AccessToken.TokenType.BEARER,
+                            "customer-token-123",
+                            Instant.now(),
+                            Instant.now().plusSeconds(300))))
+            .exchange();
+
+    assertThat(proxied).hasStatusOk();
+    assertThat(proxied).bodyJson().extractingPath("$.items").asArray().isEmpty();
+    List<StubServer.Received> received = ACCOUNTS.received();
+    assertThat(received).hasSize(1);
+    assertThat(received.getFirst().path()).isEqualTo("/api/v1/accounts");
+    assertThat(received.getFirst().header("Authorization")).isEqualTo("Bearer customer-token-123");
+    assertThat(received.getFirst().hasHeader("Cookie")).isFalse();
+  }
+
+  @Test
+  void unsafeRequestsNeedTheCsrfHeaderAndSigningOutIs204() {
+    assertThat(mvc.post().uri("/logout").with(oidcLogin())).hasStatus(403);
+
+    assertThat(mvc.post().uri("/logout").with(oidcLogin()).with(csrf().asHeader())).hasStatus(204);
+  }
+}

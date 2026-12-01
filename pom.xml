@@ -28,6 +28,7 @@
         <module>schemas-java</module>
         <module>services/ledger-service</module>
         <module>services/account-service</module>
+        <module>services/gateway</module>
     </modules>
 
     <properties>
