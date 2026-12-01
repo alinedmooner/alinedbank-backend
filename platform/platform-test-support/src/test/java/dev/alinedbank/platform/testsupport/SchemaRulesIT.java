@@ -125,7 +125,7 @@ class SchemaRulesIT {
           .contains("currency ||--o{ account")
           .contains("Triggers:")
           .contains("`account_append_only`: Accounts are never changed.")
-          .contains("BEFORE UPDATE OR DELETE");
+          .contains("FOR EACH STATEMENT EXECUTE FUNCTION refuse_change()");
     }
   }
 
