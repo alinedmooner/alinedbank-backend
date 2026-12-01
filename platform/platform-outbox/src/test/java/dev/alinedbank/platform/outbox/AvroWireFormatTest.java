@@ -3,7 +3,6 @@ package dev.alinedbank.platform.outbox;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.alinedbank.events.AccountOpenedTest;
-import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.client.MockSchemaRegistryClient;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import java.nio.ByteBuffer;
@@ -22,8 +21,7 @@ class AvroWireFormatTest {
     TrustedEventClasses.install();
     MockSchemaRegistryClient registry = new MockSchemaRegistryClient();
     int id =
-        registry.register(
-            "account.opened-test.v1-value", new AvroSchema(AccountOpenedTest.getClassSchema()));
+        registry.register("account.opened-test.v1-value", RegisteredSchemas.accountOpenedTest());
     AccountOpenedTest event =
         AccountOpenedTest.newBuilder()
             .setEventId("7f1d6c4e-1b0c-4f6e-9a55-2f3b9a0e8c11")

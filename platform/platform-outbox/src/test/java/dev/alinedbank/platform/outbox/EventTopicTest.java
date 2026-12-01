@@ -44,8 +44,7 @@ class EventTopicTest {
   void resolvesTheIdOfEachDeclaredTopicAndNothingElse() throws Exception {
     int registered =
         MockSchemaRegistry.getClientForScope("event-topic-test")
-            .register(
-                "account.opened-test.v1-value", new AvroSchema(AccountOpenedTest.getClassSchema()));
+            .register("account.opened-test.v1-value", RegisteredSchemas.accountOpenedTest());
 
     SchemaIds ids =
         SchemaIds.resolve(

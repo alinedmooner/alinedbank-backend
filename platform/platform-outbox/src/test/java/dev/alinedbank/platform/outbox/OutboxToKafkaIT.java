@@ -7,7 +7,6 @@ import dev.alinedbank.events.AccountOpenedTest;
 import dev.alinedbank.platform.testsupport.ContainerImages;
 import dev.alinedbank.platform.testsupport.ServiceDatabase;
 import dev.alinedbank.platform.testsupport.ServicePostgresContainer;
-import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.client.CachedSchemaRegistryClient;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import java.net.URI;
@@ -98,9 +97,7 @@ class OutboxToKafkaIT {
     String registryUrl =
         "http://" + SCHEMA_REGISTRY.getHost() + ":" + SCHEMA_REGISTRY.getMappedPort(8081);
     new CachedSchemaRegistryClient(registryUrl, 10)
-        .register(
-            OutboxTestApplication.TOPIC + "-value",
-            new AvroSchema(AccountOpenedTest.getClassSchema()));
+        .register(OutboxTestApplication.TOPIC + "-value", RegisteredSchemas.accountOpenedTest());
 
     registry.add("alinedbank.outbox.schema-registry-url", () -> registryUrl);
     registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);

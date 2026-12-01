@@ -1,5 +1,9 @@
 package dev.alinedbank.platform.outbox;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.avro.AvroSchemaProvider;
 import io.confluent.kafka.schemaregistry.client.SchemaRegistryClient;
@@ -9,6 +13,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.apache.avro.Schema;
 
 /**
  * The Schema Registry id of each declared topic's schema, resolved once at start-up.
@@ -18,6 +23,12 @@ import java.util.stream.Collectors;
  * must not start, because consumers could not read what it publishes.
  */
 final class SchemaIds {
+
+  /** Property the Avro compiler adds to string types for Java; not part of an event's contract. */
+  private static final String JAVA_STRING = "avro.java.string";
+
+  /** Reads and writes schemas as JSON trees. */
+  private static final ObjectMapper JSON = new ObjectMapper();
 
   /** Schema id per topic name. */
   private final Map<String, Integer> idsByTopic;
@@ -65,6 +76,37 @@ final class SchemaIds {
   }
 
   /**
+   * Returns a schema as deployments register it, from its {@code .avsc} file: without the Java-only
+   * property {@value #JAVA_STRING} that the Avro compiler adds to string types when it generates
+   * {@code String} fields. The registry compares schemas exactly, so the generated copy would not
+   * be found. The property changes nothing on the wire.
+   *
+   * @param schema the schema compiled into an event class
+   * @return the same schema without Java-only properties
+   */
+  static Schema asRegistered(Schema schema) {
+    try {
+      JsonNode tree = JSON.readTree(schema.toString());
+      removeJavaProperties(tree);
+      return new Schema.Parser().parse(JSON.writeValueAsString(tree));
+    } catch (JsonProcessingException impossible) {
+      throw new IllegalStateException("Avro wrote a schema that is not JSON", impossible);
+    }
+  }
+
+  /**
+   * Removes {@value #JAVA_STRING} from a JSON tree, at every depth.
+   *
+   * @param node the tree
+   */
+  private static void removeJavaProperties(JsonNode node) {
+    if (node instanceof ObjectNode object) {
+      object.remove(JAVA_STRING);
+    }
+    node.forEach(SchemaIds::removeJavaProperties);
+  }
+
+  /**
    * Checks a topic's schema and looks up its id.
    *
    * @param client the registry client
@@ -74,7 +116,7 @@ final class SchemaIds {
   private static int idOf(SchemaRegistryClient client, EventTopic topic) {
     EventSchemaRules.check(topic.schema());
     try {
-      return client.getId(topic.subject(), new AvroSchema(topic.schema()));
+      return client.getId(topic.subject(), new AvroSchema(asRegistered(topic.schema())));
     } catch (IOException | RestClientException failure) {
       throw new IllegalStateException(
           "The schema of "

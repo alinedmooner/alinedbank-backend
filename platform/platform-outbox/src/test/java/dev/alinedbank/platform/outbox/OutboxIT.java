@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.alinedbank.events.AccountOpenedTest;
 import dev.alinedbank.platform.testsupport.ServiceDatabase;
 import dev.alinedbank.platform.testsupport.ServicePostgresContainer;
-import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry;
 import java.sql.DriverManager;
 import java.time.Duration;
@@ -51,9 +50,7 @@ class OutboxIT {
   @BeforeAll
   static void registerSchema() throws Exception {
     MockSchemaRegistry.getClientForScope("outbox-it")
-        .register(
-            OutboxTestApplication.TOPIC + "-value",
-            new AvroSchema(AccountOpenedTest.getClassSchema()));
+        .register(OutboxTestApplication.TOPIC + "-value", RegisteredSchemas.accountOpenedTest());
   }
 
   @DynamicPropertySource
