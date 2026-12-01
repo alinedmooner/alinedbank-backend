@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.alinedbank.events.AccountOpenedTest;
 import io.confluent.kafka.schemaregistry.avro.AvroSchema;
 import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry;
+import java.nio.file.Path;
 import java.util.List;
+import org.apache.avro.Schema;
 import org.junit.jupiter.api.Test;
 
 /** Topic declarations and the start-up resolution of their schema ids. */
@@ -42,8 +44,7 @@ class EventTopicTest {
   void resolvesTheIdOfEachDeclaredTopicAndNothingElse() throws Exception {
     int registered =
         MockSchemaRegistry.getClientForScope("event-topic-test")
-            .register(
-                "account.opened-test.v1-value", new AvroSchema(AccountOpenedTest.getClassSchema()));
+            .register("account.opened-test.v1-value", RegisteredSchemas.accountOpenedTest());
 
     SchemaIds ids =
         SchemaIds.resolve(
@@ -54,5 +55,26 @@ class EventTopicTest {
     assertThatThrownBy(() -> ids.of("account.closed.v1"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("EventTopic");
+  }
+
+  @Test
+  void findsASchemaRegisteredFromItsFileByItsGeneratedClass() throws Exception {
+    // Deployments register the .avsc file; the generated class's copy carries Java-only
+    // properties ("avro.java.string": "String") that the registered schema does not have.
+    int registered =
+        MockSchemaRegistry.getClientForScope("schema-from-file")
+            .register(
+                "account.opened-test.v1-value",
+                new AvroSchema(
+                    new Schema.Parser()
+                        .parse(
+                            Path.of("src", "test", "avro", "account-opened-test.avsc").toFile())));
+
+    SchemaIds ids =
+        SchemaIds.resolve(
+            List.of(EventTopic.of("account.opened-test.v1", AccountOpenedTest.class, 1)),
+            "mock://schema-from-file");
+
+    assertThat(ids.of("account.opened-test.v1")).isEqualTo(registered);
   }
 }

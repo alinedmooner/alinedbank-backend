@@ -24,6 +24,8 @@ x-app: &app
   environment: &app-environment
     OAUTH_ISSUER: http://localhost:8180/realms/alinedbank
     OAUTH_JWK_SET_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/certs
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    SCHEMA_REGISTRY_URL: http://schema-registry:8081
     # No trace collector in the local stack yet.
     MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
   healthcheck:
@@ -146,6 +148,19 @@ services:
       retries: 12
       start_period: 15s
     mem_limit: 512m
+
+  # Registers the event schemas of schemas/ under their topics' subjects; rerunning is harmless.
+  schema-registry-init:
+    image: curlimages/curl:8.17.0
+    restart: "no"
+    networks: [backend]
+    depends_on:
+      schema-registry: {condition: service_healthy}
+    volumes:
+      - ./schemas:/schemas:ro
+      - ./infra/schema-registry:/opt/alinedbank:ro
+    entrypoint: ["sh", "/opt/alinedbank/register-schemas.sh", "/schemas", "http://schema-registry:8081"]
+    mem_limit: 64m
 
   keycloak:
     <<: *service

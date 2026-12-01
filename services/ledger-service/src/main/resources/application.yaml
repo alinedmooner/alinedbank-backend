@@ -17,6 +17,8 @@ spring:
     schemas: ledger
     default-schema: ledger
     create-schemas: false
+    # The platform's outbox table (version 0.1) runs before the ledger's own migrations.
+    locations: classpath:db/migration,classpath:db/platform/outbox
   security:
     oauth2:
       resourceserver:
@@ -24,6 +26,8 @@ spring:
           issuer-uri: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
           jwk-set-uri: ${OAUTH_JWK_SET_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/certs}
           audiences: ledger-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -43,3 +47,12 @@ ledger:
     expiry:
       # How often due holds are expired.
       interval: ${LEDGER_HOLD_EXPIRY_INTERVAL:1m}
+  verification:
+    # How often the whole ledger is checked (ledger.imbalance, ledger.balance.drift).
+    interval: ${LEDGER_VERIFICATION_INTERVAL:5m}
+
+alinedbank:
+  outbox:
+    schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
+    min-insync-replicas: ${KAFKA_MIN_INSYNC_REPLICAS:1}

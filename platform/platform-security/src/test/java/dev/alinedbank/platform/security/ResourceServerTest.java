@@ -46,6 +46,19 @@ class ResourceServerTest {
   }
 
   @Test
+  void probesAndMetricsNeedNoToken() {
+    // Kubernetes probes and the Prometheus scraper carry no token; the management port they use
+    // is never published, so the network protects it. Here the endpoints are absent (404), but
+    // security lets the requests through.
+    for (String endpoint :
+        new String[] {"/actuator/health/readiness", "/actuator/info", "/actuator/prometheus"}) {
+      assertThat(mvc.get().uri(endpoint).exchange().getResponse().getStatus())
+          .as(endpoint)
+          .isNotEqualTo(401);
+    }
+  }
+
+  @Test
   void aValidCustomerTokenReachesTheControllerAsTheCurrentPrincipal() {
     assertThat(call("/test/me", TestTokens.customer("cus_42", "accounts:read")))
         .hasStatusOk()

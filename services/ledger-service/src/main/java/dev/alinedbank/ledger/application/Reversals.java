@@ -34,6 +34,9 @@ public class Reversals {
   /** The source of transaction identifiers. */
   private final TimeOrderedIds ids;
 
+  /** Where the recorded entries are published. */
+  private final LedgerEvents events;
+
   /**
    * Creates the use case.
    *
@@ -41,12 +44,19 @@ public class Reversals {
    * @param balances the balances, locked for posting
    * @param clock the source of the effective instant
    * @param ids the source of transaction identifiers
+   * @param events where the recorded entries are published
    */
-  Reversals(Journal journal, AccountBalances balances, Clock clock, TimeOrderedIds ids) {
+  Reversals(
+      Journal journal,
+      AccountBalances balances,
+      Clock clock,
+      TimeOrderedIds ids,
+      LedgerEvents events) {
     this.journal = journal;
     this.balances = balances;
     this.clock = clock;
     this.ids = ids;
+    this.events = events;
   }
 
   /**
@@ -79,8 +89,9 @@ public class Reversals {
     if (earlier.isPresent()) {
       return earlier.get();
     }
-    Postings.apply(locked, reversal);
+    Map<UUID, AccountBalance> after = Postings.apply(locked, reversal);
     if (journal.record(reversal)) {
+      events.entriesPosted(reversal, after);
       return new Posting.PostingResult(reversal, false);
     }
     return earlierReversal(original, idempotencyKey)

@@ -6,7 +6,8 @@ import org.apache.avro.Schema;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Rules every event schema follows, checked at start-up for each declared topic.
+ * Rules every event schema follows. Services check them at start-up for each declared topic, and
+ * the schemas-java module checks every schema in {@code schemas/} at build time.
  *
  * <ul>
  *   <li>Namespace {@code dev.alinedbank.events} and a {@code doc} that says what happened and what
@@ -16,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code schemaVersion} ({@code int}): which version of the schema produced the event.
  * </ul>
  */
-final class EventSchemaRules {
+public final class EventSchemaRules {
 
   /** Namespace of every event schema. */
   static final String NAMESPACE = "dev.alinedbank.events";
@@ -30,7 +31,7 @@ final class EventSchemaRules {
    * @param schema the event schema
    * @throws IllegalArgumentException naming the first rule the schema breaks
    */
-  static void check(Schema schema) {
+  public static void check(Schema schema) {
     String name = schema.getFullName();
     if (!NAMESPACE.equals(schema.getNamespace())) {
       throw new IllegalArgumentException(name + " must be in the namespace " + NAMESPACE);

@@ -81,7 +81,9 @@ public class PlatformSecurityAutoConfiguration {
               requests
                   .dispatcherTypeMatchers(DispatcherType.ERROR)
                   .permitAll()
-                  .requestMatchers("/actuator/health/**", "/actuator/info")
+                  // Probes and the metrics scraper send no token. These endpoints live on the
+                  // management port, which is never published: the network protects them.
+                  .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus")
                   .permitAll()
                   .anyRequest()
                   .authenticated())

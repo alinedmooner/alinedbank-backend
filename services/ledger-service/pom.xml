@@ -30,11 +30,19 @@
         </dependency>
         <dependency>
             <groupId>dev.alinedbank</groupId>
+            <artifactId>platform-outbox</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.alinedbank</groupId>
             <artifactId>platform-security</artifactId>
         </dependency>
         <dependency>
             <groupId>dev.alinedbank</groupId>
             <artifactId>platform-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.alinedbank</groupId>
+            <artifactId>schemas-java</artifactId>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
@@ -56,6 +64,12 @@
         <dependency>
             <groupId>dev.alinedbank</groupId>
             <artifactId>platform-test-support</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Reads the outbox's events as a Kafka consumer would. -->
+            <groupId>io.confluent</groupId>
+            <artifactId>kafka-avro-serializer</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
