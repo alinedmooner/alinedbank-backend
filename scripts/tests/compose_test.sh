@@ -53,9 +53,9 @@ assert_succeeds "images are pinned to a version, never latest" \
 assert_succeeds "the realm file is valid JSON" jq empty "${REALM}"
 assert_succeeds "the realm is alinedbank" realm_has '.realm == "alinedbank"'
 assert_succeeds "service clients use client credentials only" \
-  realm_has '[.clients[] | select(.clientId == "account-service" or .clientId == "payment-service")
+  realm_has '[.clients[] | select(.clientId | endswith("-service"))
               | select(.serviceAccountsEnabled and (.standardFlowEnabled | not)
-                       and (.directAccessGrantsEnabled | not))] | length == 2'
+                       and (.directAccessGrantsEnabled | not))] | length == 3'
 assert_succeeds "ledger scopes put ledger-service in the audience" \
   realm_has '[.clientScopes[] | select(.name | startswith("ledger:"))
               | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
@@ -63,6 +63,13 @@ assert_succeeds "ledger scopes put ledger-service in the audience" \
 assert_succeeds "only payment-service may request ledger:post" \
   realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
               | index("ledger:post")) | .clientId] == ["payment-service"]'
+assert_succeeds "account scopes put account-service in the audience" \
+  realm_has '[.clientScopes[] | select(.name | startswith("accounts:"))
+              | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
+              | .config."included.custom.audience"] == ["account-service", "account-service"]'
+assert_succeeds "only customer-service may request accounts:open" \
+  realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
+              | index("accounts:open")) | .clientId] == ["customer-service"]'
 assert_succeeds "only account-service may request ledger:accounts" \
   realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
               | index("ledger:accounts")) | .clientId] == ["account-service"]'
