@@ -3,6 +3,7 @@
 # Profiles:
 #   (none)  PostgreSQL, Kafka, Schema Registry, Keycloak, Valkey
 #   cdc     Kafka Connect with Debezium, which streams each service's outbox to Kafka
+#   apps    The back-end services, built from this repository (label dev.alinedbank.kind=app)
 #
 # Every port is published on 127.0.0.1 only. Passwords default to local-development values; copy
 # .env.example to .env to change them. Memory limits keep the stack within a 16 GB laptop.
@@ -12,6 +13,33 @@ name: alinedbank
 x-service: &service
   restart: unless-stopped
   networks: [backend]
+
+# A back-end service: built with the shared Dockerfile, probed on its management port. Its
+# database exists before it starts because scripts/stack-up.sh starts apps last.
+x-app: &app
+  <<: *service
+  profiles: [apps]
+  labels:
+    dev.alinedbank.kind: app
+  environment: &app-environment
+    OAUTH_ISSUER: http://localhost:8180/realms/alinedbank
+    OAUTH_JWK_SET_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/certs
+    # No trace collector in the local stack yet.
+    MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
+  healthcheck:
+    # The JRE image has no curl, and its /bin/sh (dash) has no /dev/tcp: run bash explicitly.
+    test:
+      - CMD
+      - bash
+      - -c
+      - >-
+        exec 3<>/dev/tcp/localhost/8081 &&
+        printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3
+    interval: 10s
+    timeout: 5s
+    retries: 18
+    start_period: 30s
+  mem_limit: 512m
 
 services:
   postgres:
@@ -186,6 +214,21 @@ services:
       retries: 18
       start_period: 30s
     mem_limit: 1g
+
+  # Internal only: no published port, as the ledger will only be reachable by other services.
+  ledger-service:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/docker/java-service.Dockerfile
+      args:
+        MODULE: ledger-service
+    image: alinedbank/ledger-service:local
+    environment:
+      <<: *app-environment
+      LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger
+      LEDGER_DB_PASSWORD: ${LEDGER_APP_PASSWORD:-ledger_app}
+      LEDGER_DB_OWNER_PASSWORD: ${LEDGER_OWNER_PASSWORD:-ledger_owner}
 
 networks:
   backend: {}

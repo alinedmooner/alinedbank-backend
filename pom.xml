@@ -25,6 +25,7 @@
         <module>platform/platform-messaging</module>
         <module>platform/platform-idempotency</module>
         <module>platform/platform-observability</module>
+        <module>services/ledger-service</module>
     </modules>
 
     <properties>

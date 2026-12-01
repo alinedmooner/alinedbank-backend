@@ -23,6 +23,8 @@ class ObservabilityDefaultsTest {
         .isEqualTo("health,info,prometheus");
     assertThat(environment.getProperty("management.endpoint.health.probes.enabled"))
         .isEqualTo("true");
+    assertThat(environment.getProperty("management.otlp.metrics.export.enabled"))
+        .isEqualTo("false");
     assertThat(environment.getProperty("spring.kafka.listener.observation-enabled"))
         .isEqualTo("true");
     assertThat(environment.getProperty("spring.kafka.template.observation-enabled"))
