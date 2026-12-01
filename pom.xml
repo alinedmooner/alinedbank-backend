@@ -25,6 +25,7 @@
         <module>platform/platform-messaging</module>
         <module>platform/platform-idempotency</module>
         <module>platform/platform-observability</module>
+        <module>schemas-java</module>
         <module>services/ledger-service</module>
     </modules>
 
@@ -110,6 +111,11 @@
             <dependency>
                 <groupId>dev.alinedbank</groupId>
                 <artifactId>platform-web</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>schemas-java</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
