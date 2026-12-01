@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Static checks of docker-compose.yml and the Keycloak realm: the local stack must be valid in every
+# profile, bounded in memory, observable through health checks, reachable only from this machine,
+# and configured with the clients and scopes services rely on.
+
+set -euo pipefail
+
+TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd "${TESTS_DIR}/../.." && pwd)
+REALM="${ROOT}/infra/keycloak/alinedbank-realm.json"
+# shellcheck source=scripts/tests/lib.sh
+source "${TESTS_DIR}/lib.sh"
+
+PROFILES=(--profile cdc)
+
+# Prints the fully resolved Compose configuration, every profile included, as JSON.
+config_json() {
+  (cd "${ROOT}" && docker compose "${PROFILES[@]}" config --format json 2>/dev/null)
+}
+
+# Succeeds when the jq filter given as the only argument prints an empty list for the configuration.
+none_of() {
+  local found
+  found=$(config_json | jq -c "$1")
+  if [[ ${found} != "[]" ]]; then
+    echo "  offending: ${found}"
+    return 1
+  fi
+}
+
+# Succeeds when the jq expression given as the only argument is true for the realm.
+realm_has() {
+  jq -e "$1" "${REALM}" >/dev/null
+}
+
+assert_succeeds "the default configuration is valid" \
+  bash -c "cd '${ROOT}' && docker compose config --quiet"
+assert_succeeds "every profile is valid" \
+  bash -c "cd '${ROOT}' && docker compose ${PROFILES[*]} config --quiet"
+
+# One-shot containers (*-init) run to completion; everything else is long-lived.
+assert_succeeds "every long-lived service has a health check" \
+  none_of '[.services | to_entries[] | select((.key | endswith("-init")) | not)
+            | select(.value.healthcheck == null) | .key]'
+assert_succeeds "every service has a memory limit" \
+  none_of '[.services | to_entries[] | select(.value.mem_limit == null) | .key]'
+assert_succeeds "published ports are bound to 127.0.0.1 only" \
+  none_of '[.services[] | (.ports // [])[] | select(.host_ip != "127.0.0.1") | .published]'
+assert_succeeds "images are pinned to a version, never latest" \
+  none_of '[.services[] | select(.image != null) | .image
+            | select(test(":latest$") or (test(":") | not))]'
+
+assert_succeeds "the realm file is valid JSON" jq empty "${REALM}"
+assert_succeeds "the realm is alinedbank" realm_has '.realm == "alinedbank"'
+assert_succeeds "service clients use client credentials only" \
+  realm_has '[.clients[] | select(.clientId == "account-service" or .clientId == "payment-service")
+              | select(.serviceAccountsEnabled and (.standardFlowEnabled | not)
+                       and (.directAccessGrantsEnabled | not))] | length == 2'
+assert_succeeds "ledger scopes put ledger-service in the audience" \
+  realm_has '[.clientScopes[] | select(.name == "ledger:post" or .name == "ledger:read")
+              | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
+              | .config."included.custom.audience"] == ["ledger-service", "ledger-service"]'
+assert_succeeds "only payment-service may request ledger:post" \
+  realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
+              | index("ledger:post")) | .clientId] == ["payment-service"]'
+
+finish
