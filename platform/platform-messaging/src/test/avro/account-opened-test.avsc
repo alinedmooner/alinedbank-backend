@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "AccountOpenedTest",
+  "namespace": "dev.alinedbank.events",
+  "doc": "Test-only event used by platform-outbox's tests. Topic key: accountId.",
+  "fields": [
+    {"name": "eventId", "type": "string", "doc": "UUID of this event, unique across all events."},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the change happened."},
+    {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Version of this schema."},
+    {"name": "accountId", "type": "string", "doc": "The account that was opened."},
+    {"name": "currency", "type": "string", "doc": "ISO 4217 currency of the account."}
+  ]
+}
