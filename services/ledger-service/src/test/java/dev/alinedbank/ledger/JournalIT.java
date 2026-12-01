@@ -67,7 +67,7 @@ class JournalIT {
             .credit(ana, Money.of(10_000, EUR))
             .post();
 
-    inTransaction(() -> journal.record(deposit));
+    inTransaction(() -> assertThat(journal.record(deposit)).isTrue());
 
     assertThat(journal.find(deposit.id())).contains(deposit);
     assertThat(journal.findByIdempotencyKey(deposit.idempotencyKey())).contains(deposit);
@@ -76,7 +76,7 @@ class JournalIT {
   }
 
   @Test
-  void recordsAReversalOnceAndAKeyOnce() throws SQLException {
+  void recordsAReversalOnceAndAKeyOnlyForItsFirstTransaction() throws SQLException {
     JournalTransaction deposit = deposit(customer(), 500);
     inTransaction(() -> journal.record(deposit));
     JournalTransaction reversal =
@@ -94,8 +94,8 @@ class JournalIT {
             .debit(NOSTRO, Money.of(1, EUR))
             .credit(customer(), Money.of(1, EUR))
             .post();
-    assertThatThrownBy(() -> inTransaction(() -> journal.record(sameKey)))
-        .isInstanceOf(DuplicateKeyException.class);
+    inTransaction(() -> assertThat(journal.record(sameKey)).isFalse());
+    assertThat(journal.find(sameKey.id())).isEmpty();
   }
 
   @Test

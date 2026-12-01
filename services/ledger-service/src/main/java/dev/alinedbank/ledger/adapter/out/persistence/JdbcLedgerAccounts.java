@@ -65,7 +65,7 @@ class JdbcLedgerAccounts implements LedgerAccounts {
    * @return the account
    * @throws SQLException if a column cannot be read
    */
-  private static LedgerAccount account(ResultSet row) throws SQLException {
+  static LedgerAccount account(ResultSet row) throws SQLException {
     return new LedgerAccount(
         row.getObject("id", UUID.class),
         row.getString("code"),
