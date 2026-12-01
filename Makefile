@@ -44,11 +44,15 @@ format: ## Format Java sources and POMs
 	./mvnw spotless:apply
 
 .PHONY: lint
-lint: lint-java lint-md lint-yaml lint-sh lint-actions lint-docker lint-secrets ## Run every linter
+lint: lint-java lint-sql lint-md lint-yaml lint-sh lint-actions lint-docker lint-secrets ## Run every linter
 
 .PHONY: lint-java
 lint-java: ## Formatting and Checkstyle (compiler checks run in `build`)
 	./mvnw spotless:check checkstyle:check
+
+.PHONY: lint-sql
+lint-sql: ## Flyway migrations: header check, Squawk and SQLFluff
+	scripts/lint-sql.sh
 
 .PHONY: lint-md
 lint-md: ## Markdown

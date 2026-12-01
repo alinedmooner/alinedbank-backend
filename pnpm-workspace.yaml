@@ -1,6 +1,8 @@
 packages:
   - '.'
 
-# lefthook downloads its binary in a post-install script; nothing else may run install scripts.
+# lefthook and squawk download their binaries in post-install scripts; nothing else may run
+# install scripts.
 allowBuilds:
   lefthook: true
+  squawk-cli: true
