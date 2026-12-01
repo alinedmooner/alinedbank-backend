@@ -34,7 +34,8 @@ import org.springframework.transaction.support.TransactionTemplate;
       "spring.flyway.locations=classpath:db/platform/outbox",
       "spring.flyway.default-schema=ledger",
       "spring.flyway.schemas=ledger",
-      "spring.flyway.create-schemas=false"
+      "spring.flyway.create-schemas=false",
+      "spring.kafka.admin.auto-create=false"
     })
 class OutboxIT {
 
@@ -45,7 +46,7 @@ class OutboxIT {
   @Autowired OutboxPurger purger;
   @Autowired JdbcClient jdbc;
   @Autowired TransactionTemplate transactions;
-  @Autowired NewTopic accountOpenedTopic;
+  @Autowired OutboxTopics topics;
 
   @BeforeAll
   static void registerSchema() throws Exception {
@@ -127,16 +128,14 @@ class OutboxIT {
   }
 
   @Test
-  void purgingRemovesOnlyEventsOlderThanTheRetention() {
+  void purgingRemovesOnlyEventsOlderThanTheRetention() throws Exception {
     AccountOpenedTest old = event();
     AccountOpenedTest recent = event();
     transactions.executeWithoutResult(status -> {
       outbox.publish(OutboxTestApplication.TOPIC, "acc_1", old);
       outbox.publish(OutboxTestApplication.TOPIC, "acc_1", recent);
     });
-    jdbc.sql("UPDATE outbox SET created_at = now() - interval '8 days' WHERE id = ?")
-        .param(UUID.fromString(old.getEventId()))
-        .update();
+    ageAsOwner(old, "8 days");
 
     purger.purge();
 
@@ -146,10 +145,26 @@ class OutboxIT {
 
   @Test
   void declaredTopicsAreCreatedWithTheirPartitionsAndConfiguredReplication() {
+    NewTopic accountOpenedTopic = topics.newTopics().getFirst();
     assertThat(accountOpenedTopic.name()).isEqualTo(OutboxTestApplication.TOPIC);
     assertThat(accountOpenedTopic.numPartitions()).isEqualTo(3);
     assertThat(accountOpenedTopic.replicationFactor()).isEqualTo((short) 1);
     assertThat(accountOpenedTopic.configs()).containsEntry("min.insync.replicas", "1");
+  }
+
+  /** The app role may not rewrite events, so the test ages one as the owner. */
+  private static void ageAsOwner(AccountOpenedTest event, String age) throws Exception {
+    ServiceDatabase ledger = POSTGRES.database("ledger");
+    try (var owner =
+            DriverManager.getConnection(
+                ledger.jdbcUrl(), ledger.ownerUser(), ledger.ownerPassword());
+        var update =
+            owner.prepareStatement(
+                "UPDATE outbox SET created_at = now() - ?::interval WHERE id = ?")) {
+      update.setString(1, age);
+      update.setObject(2, UUID.fromString(event.getEventId()));
+      update.executeUpdate();
+    }
   }
 
   private long countOf(AccountOpenedTest event) {

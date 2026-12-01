@@ -19,6 +19,7 @@ class AvroWireFormatTest {
 
   @Test
   void writesTheMagicByteTheSchemaIdAndTheAvroBinary() throws Exception {
+    TrustedEventClasses.install();
     MockSchemaRegistryClient registry = new MockSchemaRegistryClient();
     int id =
         registry.register(
