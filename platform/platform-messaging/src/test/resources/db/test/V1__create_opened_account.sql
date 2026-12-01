@@ -9,6 +9,9 @@
 -- Compatible with the previous application version: yes (new table).
 -- Rollback:    forward only.
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 CREATE TABLE opened_account (
     account_id text        NOT NULL,
     applied_at timestamptz NOT NULL DEFAULT clock_timestamp(),

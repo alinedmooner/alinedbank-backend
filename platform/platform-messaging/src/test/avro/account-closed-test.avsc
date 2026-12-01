@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "AccountClosedTest",
+  "namespace": "dev.alinedbank.events",
+  "doc": "Test-only event of another type, to check that listeners refuse events they do not expect. Topic key: accountId.",
+  "fields": [
+    {"name": "eventId", "type": "string", "doc": "UUID of this event."},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the account was closed."},
+    {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Version of this schema."},
+    {"name": "accountId", "type": "string", "doc": "The account that was closed."}
+  ]
+}

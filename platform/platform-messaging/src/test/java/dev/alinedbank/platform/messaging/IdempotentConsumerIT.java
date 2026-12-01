@@ -81,7 +81,7 @@ class IdempotentConsumerIT {
   }
 
   @Test
-  void anEventDeliveredTwiceIsAppliedOnce() {
+  void anEventDeliveredTwiceIsAppliedOnce() throws Exception {
     byte[] event = serialize(event("acc_twice"));
 
     send("acc_twice", event);
@@ -93,7 +93,7 @@ class IdempotentConsumerIT {
   }
 
   @Test
-  void anEventThatCannotBeReadMovesToTheDeadLetterTopicUnchanged() {
+  void anEventThatCannotBeReadMovesToTheDeadLetterTopicUnchanged() throws Exception {
     byte[] garbage = {1, 2, 3, 4, 5, 6};
 
     send("acc_poison", garbage);
@@ -106,7 +106,8 @@ class IdempotentConsumerIT {
   }
 
   @Test
-  void aListenerThatKeepsFailingMovesTheEventToTheDeadLetterTopicAfterItsRetries() {
+  void aListenerThatKeepsFailingMovesTheEventToTheDeadLetterTopicAfterItsRetries()
+      throws Exception {
     byte[] event = serialize(event("always-fails-1"));
 
     send("always-fails-1", event);
@@ -118,7 +119,7 @@ class IdempotentConsumerIT {
   }
 
   @Test
-  void aDatabaseOutageIsWaitedOutNotDeadLettered() {
+  void aDatabaseOutageIsWaitedOutNotDeadLettered() throws Exception {
     MessagingTestApplication.OpenedAccounts.TRANSIENT_FAILURES_LEFT.set(5);
 
     send("flaky-db-1", serialize(event("flaky-db-1")));
@@ -183,13 +184,13 @@ class IdempotentConsumerIT {
     }
   }
 
-  private static void send(String key, byte[] value) {
+  private static void send(String key, byte[] value) throws Exception {
     try (KafkaProducer<String, byte[]> producer =
         new KafkaProducer<>(
             Map.of("bootstrap.servers", KAFKA.getBootstrapServers()),
             new StringSerializer(),
             new ByteArraySerializer())) {
-      producer.send(new ProducerRecord<>(MessagingTestApplication.TOPIC, key, value));
+      producer.send(new ProducerRecord<>(MessagingTestApplication.TOPIC, key, value)).get();
     }
   }
 
