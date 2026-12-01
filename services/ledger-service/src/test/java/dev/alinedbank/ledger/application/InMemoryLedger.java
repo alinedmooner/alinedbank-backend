@@ -25,12 +25,20 @@ final class InMemoryLedger implements Journal, AccountBalances {
   /** A transaction a concurrent request records just before this one does. */
   private @Nullable JournalTransaction concurrent;
 
+  /** What a concurrent request does while this one waits for its locks. */
+  private Runnable whileLocking = () -> {};
+
   void open(LedgerAccount account) {
     balances.put(account.id(), AccountBalance.empty(account));
   }
 
   void recordConcurrently(JournalTransaction transaction) {
     concurrent = transaction;
+  }
+
+  /** Runs an action, as another request would, the next time accounts are locked. */
+  void whileLocking(Runnable action) {
+    whileLocking = action;
   }
 
   @Override
@@ -72,6 +80,9 @@ final class InMemoryLedger implements Journal, AccountBalances {
 
   @Override
   public Map<UUID, AccountBalance> lockForPosting(Set<UUID> accountIds) {
+    Runnable concurrentAction = whileLocking;
+    whileLocking = () -> {};
+    concurrentAction.run();
     Map<UUID, AccountBalance> locked = new HashMap<>();
     accountIds.forEach(id -> {
       AccountBalance balance = balances.get(id);
