@@ -19,3 +19,6 @@ __pycache__/
 *.iml
 .vscode/
 .DS_Store
+
+# jqwik keeps failed samples here between runs
+.jqwik-database

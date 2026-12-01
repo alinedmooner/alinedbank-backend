@@ -3,6 +3,7 @@ package dev.alinedbank.platform.web.pagination;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.alinedbank.platform.web.PlatformWebAutoConfiguration;
+import dev.alinedbank.platform.web.TestController;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -10,7 +11,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /** Cursor pagination over HTTP: {@code cursor} and {@code limit} in, {@code pageInfo} out. */
-@WebMvcTest(dev.alinedbank.platform.web.TestController.class)
+@WebMvcTest(TestController.class)
 @ImportAutoConfiguration(PlatformWebAutoConfiguration.class)
 class PaginationTest {
 

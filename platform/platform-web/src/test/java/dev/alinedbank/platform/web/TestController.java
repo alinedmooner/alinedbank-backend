@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoints that raise every kind of error the platform translates. */
 @RestController
-class TestController {
+public class TestController {
 
   @GetMapping("/test/accounts/{id}")
   String account(@PathVariable String id) {

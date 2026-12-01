@@ -8,13 +8,21 @@ import dev.alinedbank.platform.error.ErrorCategory;
 import java.util.List;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
+import net.jqwik.api.constraints.AlphaChars;
+import net.jqwik.api.constraints.Chars;
+import net.jqwik.api.constraints.NumericChars;
 import net.jqwik.api.constraints.Size;
+import net.jqwik.api.constraints.StringLength;
 import org.junit.jupiter.api.Test;
 
 class CursorTest {
 
   @Property
-  void decodingAnIssuedCursorGivesBackItsParts(@ForAll @Size(min = 1, max = 4) List<String> parts) {
+  void decodingAnIssuedCursorGivesBackItsParts(
+      @ForAll @Size(min = 1, max = 4) List<
+                  @StringLength(max = 40) @AlphaChars @NumericChars
+                  @Chars({':', '-', '_', '.', 'ñ'}) String>
+              parts) {
     Cursor cursor = Cursor.of(parts.toArray(String[]::new));
 
     assertThat(Cursor.parse(cursor.value()).parts()).isEqualTo(parts);

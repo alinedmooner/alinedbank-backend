@@ -150,6 +150,20 @@ class ProblemDetailsTest {
   }
 
   @Test
+  void otherFrameworkErrorsKeepTheirStatusWithAStableCode() {
+    assertThat(mvc.delete().uri("/test/conflict"))
+        .hasStatus(405)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("method_not_allowed");
+    assertThat(mvc.post().uri("/test/transfers").contentType(MediaType.TEXT_PLAIN).content("hello"))
+        .hasStatus(415)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("unsupported_media_type");
+  }
+
+  @Test
   void anUnexpectedFailureIsA500ThatRevealsNothing() {
     assertThat(mvc.get().uri("/test/boom"))
         .hasStatus(500)
