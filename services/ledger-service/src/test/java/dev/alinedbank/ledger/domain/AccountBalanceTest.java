@@ -1,6 +1,7 @@
 package dev.alinedbank.ledger.domain;
 
 import static dev.alinedbank.ledger.domain.Accounts.EUR;
+import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -61,34 +62,31 @@ class AccountBalanceTest {
 
     Map<UUID, AccountBalance> after = Postings.apply(balances, deposit);
 
-    assertThat(after.get(ana.id()).ledgerBalance()).isEqualTo(Money.of(10_000, EUR));
-    assertThat(after.get(nostro.id()).ledgerBalance()).isEqualTo(Money.of(10_000, EUR));
+    assertThat(requireNonNull(after.get(ana.id())).ledgerBalance())
+        .isEqualTo(Money.of(10_000, EUR));
+    assertThat(requireNonNull(after.get(nostro.id())).ledgerBalance())
+        .isEqualTo(Money.of(10_000, EUR));
     assertThatThrownBy(() -> Postings.apply(after, tooMuch))
         .hasFieldOrPropertyWithValue("code", "insufficient_funds");
   }
 
   @Test
   void theBanksOwnAccountsMayGoBelowZero() {
-    Map<UUID, AccountBalance> balances =
-        Map.of(nostro.id(), AccountBalance.empty(nostro), ana.id(), AccountBalance.empty(ana));
-    JournalTransaction payout =
-        JournalTransaction.draft(UUID.randomUUID(), "p", "DEPOSIT", NOW, null)
-            .debit(nostro, Money.of(1_000, EUR))
-            .credit(ana, Money.of(1_000, EUR))
-            .post()
-            .reverse(UUID.randomUUID(), "p:reverse", NOW);
+    JournalTransaction refund =
+        JournalTransaction.draft(UUID.randomUUID(), "r", "ADJUSTMENT", NOW, null)
+            .debit(ana, Money.of(1_000, EUR))
+            .credit(nostro, Money.of(1_000, EUR))
+            .post();
+    Map<UUID, AccountBalance> funded =
+        Map.of(
+            nostro.id(), AccountBalance.empty(nostro),
+            ana.id(), AccountBalance.empty(ana).apply(Side.CREDIT, 1_000));
 
-    assertThat(
-            Postings.apply(
-                    Map.of(
-                        nostro.id(),
-                        AccountBalance.empty(nostro),
-                        ana.id(),
-                        AccountBalance.empty(ana).apply(Side.CREDIT, 1_000)),
-                    payout)
-                .get(nostro.id())
-                .ledgerBalance())
+    Map<UUID, AccountBalance> after = Postings.apply(funded, refund);
+
+    assertThat(requireNonNull(after.get(nostro.id())).ledgerBalance())
         .isEqualTo(Money.of(-1_000, EUR));
+    assertThat(requireNonNull(after.get(ana.id())).ledgerBalance()).isEqualTo(Money.zero(EUR));
   }
 
   @Test

@@ -1,6 +1,7 @@
 package dev.alinedbank.ledger.domain;
 
 import static dev.alinedbank.ledger.domain.Accounts.EUR;
+import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.alinedbank.platform.error.DomainException;
@@ -18,6 +19,7 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The ledger's invariants hold for any sequence of operations: deposits, transfers between
@@ -85,7 +87,7 @@ class LedgerPropertiesTest {
 
       // No customer below zero plus their overdraft.
       for (LedgerAccount customer : customers) {
-        assertThat(balances.get(customer.id()).available().isNegative()).isFalse();
+        assertThat(requireNonNull(balances.get(customer.id())).available().isNegative()).isFalse();
       }
     }
   }
@@ -117,8 +119,8 @@ class LedgerPropertiesTest {
         Postings.apply(moved, move.reverse(UUID.randomUUID(), "t:reverse", NOW));
 
     for (UUID account : start.keySet()) {
-      assertThat(restored.get(account).ledgerBalance())
-          .isEqualTo(start.get(account).ledgerBalance());
+      assertThat(requireNonNull(restored.get(account)).ledgerBalance())
+          .isEqualTo(requireNonNull(start.get(account)).ledgerBalance());
     }
   }
 
@@ -142,7 +144,7 @@ class LedgerPropertiesTest {
    * Builds the transaction of an operation: 0 deposits into a customer, 1 transfers between two
    * customers, 2 reverses an earlier transaction that is not itself a reversal.
    */
-  private static JournalTransaction transactionFor(
+  private static @Nullable JournalTransaction transactionFor(
       Operation operation,
       LedgerAccount nostro,
       List<LedgerAccount> customers,
