@@ -11,7 +11,7 @@ REALM="${ROOT}/infra/keycloak/alinedbank-realm.json"
 # shellcheck source=scripts/tests/lib.sh
 source "${TESTS_DIR}/lib.sh"
 
-PROFILES=(--profile cdc --profile tools)
+PROFILES=(--profile cdc)
 
 # Prints the fully resolved Compose configuration, every profile included, as JSON.
 config_json() {

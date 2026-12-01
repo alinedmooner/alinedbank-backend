@@ -80,6 +80,22 @@ lint-commits: ## Commit messages and test-first order of the current branch
 	pnpm exec commitlint --from "$(BASE)" --to HEAD
 	scripts/check-tdd.sh "$(BASE)" HEAD
 
+.PHONY: up
+up: ## Start the core local stack and wait until it is healthy
+	scripts/stack-up.sh
+
+.PHONY: up-cdc
+up-cdc: ## Start the core stack plus Kafka Connect with Debezium
+	scripts/stack-up.sh --profile cdc
+
+.PHONY: down
+down: ## Stop the local stack (keeps the data volumes)
+	docker compose --profile cdc down
+
+.PHONY: smoke
+smoke: ## Start the stack, check every piece works, then remove it
+	scripts/smoke-infra.sh
+
 .PHONY: test-scripts
 test-scripts: ## Tests of the repository scripts
 	scripts/tests/run.sh

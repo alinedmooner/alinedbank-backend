@@ -33,7 +33,7 @@ fail() {
 }
 
 step "starting the core stack"
-docker compose up --detach --wait --wait-timeout 300
+scripts/stack-up.sh
 
 step "PostgreSQL: ledger_app reaches its database and no other"
 docker compose exec -T -e PGPASSWORD=ledger_app postgres \
@@ -64,14 +64,14 @@ token=$(curl --silent --fail \
 payload=$(cut -d. -f2 <<<"${token}" | tr '_-' '/+')
 while ((${#payload} % 4)); do payload+="="; done
 claims=$(base64 --decode <<<"${payload}")
-jq -e '(.aud == "ledger-service" or (.aud | index("ledger-service"))) and (.scope | split(" ") | index("ledger:post"))' \
+jq -e '(.sub | length > 0) and (.aud == "ledger-service" or (.aud | index("ledger-service"))) and (.scope | split(" ") | index("ledger:post"))' \
   <<<"${claims}" >/dev/null || fail "token without ledger audience or scope: ${claims}"
 
 step "Valkey: PING"
 docker compose exec -T valkey valkey-cli ping | grep -q PONG || fail "valkey"
 
 step "memory in use"
-docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}' \
-  $(docker compose ps --quiet)
+mapfile -t containers < <(docker compose ps --quiet)
+docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}' "${containers[@]}"
 
 echo "smoke test passed"
