@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.alinedbank.platform.testsupport.ServiceDatabase;
 import dev.alinedbank.platform.testsupport.ServicePostgresContainer;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.sql.DriverManager;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @SpringBootTest(
     properties = {
       "alinedbank.idempotency.lease=PT2S",
+      "alinedbank.idempotency.max-body-size=64",
       "spring.flyway.locations=classpath:db/platform/idempotency",
       "spring.flyway.default-schema=payment",
       "spring.flyway.schemas=payment",
@@ -71,11 +73,13 @@ class IdempotencyKeyIT {
     MvcTestResult first = transfer(ANA, key, "{\"to\": \"luis\"}");
     MvcTestResult repeat = transfer(ANA, key, "{\"to\": \"luis\"}");
 
+    String location = String.valueOf(first.getResponse().getHeader("Location"));
     assertThat(first).hasStatus(201).doesNotContainHeader("Idempotent-Replayed");
+    assertThat(location).startsWith("/test/transfers/");
     assertThat(repeat)
         .hasStatus(201)
         .hasHeader("Idempotent-Replayed", "true")
-        .hasHeader("Location", first.getResponse().getHeader("Location"));
+        .hasHeader("Location", location);
     assertThat(body(repeat)).isEqualTo(body(first));
     assertThat(IdempotencyTestApplication.TRANSFERS).hasValue(1);
   }
@@ -185,11 +189,14 @@ class IdempotencyKeyIT {
                 payment.jdbcUrl(), payment.ownerUser(), payment.ownerPassword());
         var claim =
             owner.prepareStatement(
-                "INSERT INTO idempotency_key (scope, key, request_hash, method, path, locked_until)"
+                "INSERT INTO idempotency_key"
+                    + " (scope, client_key, request_hash, http_method, request_path, locked_until)"
                     + " VALUES ('user-ana', ?, ?, 'POST', '/test/transfers', now() - interval '1 minute')")) {
       claim.setObject(1, UUID.fromString(key));
       claim.setBytes(
-          2, RequestFingerprint.of("POST", "/test/transfers", "{\"to\": \"luis\"}".getBytes()));
+          2,
+          RequestFingerprint.of(
+              "POST", "/test/transfers", "{\"to\": \"luis\"}".getBytes(StandardCharsets.UTF_8)));
       claim.executeUpdate();
     }
 
@@ -205,6 +212,60 @@ class IdempotencyKeyIT {
     assertThat(post("/test/not-idempotent", ANA, key, "{}"))
         .hasStatusOk()
         .doesNotContainHeader("Idempotent-Replayed");
+  }
+
+  @Test
+  void theQueryStringIsPartOfTheRequest() {
+    String key = UUID.randomUUID().toString();
+
+    assertThat(post("/test/transfers?channel=app", ANA, key, "{\"to\": \"luis\"}")).hasStatus(201);
+    assertThat(post("/test/transfers?channel=app", ANA, key, "{\"to\": \"luis\"}"))
+        .hasHeader("Idempotent-Replayed", "true");
+    assertThat(post("/test/transfers?channel=web", ANA, key, "{\"to\": \"luis\"}")).hasStatus(409);
+  }
+
+  @Test
+  void aResponseWithoutBodyIsReplayedToo() {
+    String key = UUID.randomUUID().toString();
+
+    assertThat(post("/test/acknowledge", ANA, key, "{}")).hasStatus(204);
+    assertThat(post("/test/acknowledge", ANA, key, "{}"))
+        .hasStatus(204)
+        .hasHeader("Idempotent-Replayed", "true")
+        .doesNotContainHeader("Location");
+    assertThat(IdempotencyTestApplication.TRANSFERS).hasValue(1);
+  }
+
+  @Test
+  void aBodyOverTheLimitIsRefused() {
+    String large = "{\"to\": \"" + "x".repeat(100) + "\"}";
+
+    assertThat(transfer(ANA, UUID.randomUUID().toString(), large))
+        .hasStatus(400)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("payload_too_large");
+    assertThat(IdempotencyTestApplication.TRANSFERS).hasValue(0);
+  }
+
+  @Test
+  void readsAreNeverTouched() {
+    assertThat(
+            mvc.get()
+                .uri("/test/transfers")
+                .principal(ANA)
+                .header("Idempotency-Key", UUID.randomUUID().toString()))
+        .hasStatusOk()
+        .doesNotContainHeader("Idempotent-Replayed");
+  }
+
+  @Test
+  void configurationHasSafeDefaults() {
+    IdempotencyProperties defaults = new IdempotencyProperties(null, null, null);
+
+    assertThat(defaults.lease()).hasSeconds(30);
+    assertThat(defaults.retention()).hasDays(2);
+    assertThat(defaults.maxBodySize()).isEqualTo(1024 * 1024);
   }
 
   @Test

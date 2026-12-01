@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,6 +47,18 @@ public class IdempotencyTestApplication {
         throw new IllegalStateException("the ledger timed out");
       }
       return Map.of("attempt", FAILURES.get());
+    }
+
+    @Idempotent
+    @PostMapping("/test/acknowledge")
+    ResponseEntity<Void> acknowledge() {
+      TRANSFERS.incrementAndGet();
+      return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/test/transfers")
+    Map<String, Object> list() {
+      return Map.of("transfers", TRANSFERS.get());
     }
 
     @PostMapping("/test/not-idempotent")
