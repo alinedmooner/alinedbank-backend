@@ -16,7 +16,9 @@
     <name>AlinedBank back-end</name>
     <description>Reactor of the AlinedBank microservices and their shared platform libraries.</description>
 
-    <modules/>
+    <modules>
+        <module>platform/platform-money</module>
+    </modules>
 
     <properties>
         <java.version>25</java.version>
