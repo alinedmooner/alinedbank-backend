@@ -1,0 +1,7 @@
+# Tool versions for local development. CI reads the same versions from .java-version, .nvmrc and
+# the Maven wrapper.
+[tools]
+java = "temurin-25"
+node = "24"
+pnpm = "12.18.0"
+uv = "0.13"

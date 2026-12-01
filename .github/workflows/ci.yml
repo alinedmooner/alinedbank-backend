@@ -1,0 +1,104 @@
+# Continuous integration. The `ci` job aggregates every other job and is the only required status
+# check protecting `main`, so jobs can be added or split without touching branch protection.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan and the commit checks read the history.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Install Node tooling
+        run: pnpm install --frozen-lockfile
+
+      - name: Pull request title (becomes the squashed commit message)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+
+      - name: Commit messages and test-first order
+        if: github.event_name == 'pull_request'
+        run: make lint-commits BASE=${{ github.event.pull_request.base.sha }}
+
+      - name: Markdown
+        run: make lint-md
+
+      - name: YAML
+        run: make lint-yaml
+
+      - name: Shell scripts
+        run: make lint-sh
+
+      - name: Workflows
+        run: make lint-actions
+
+      - name: Dockerfiles
+        run: make lint-docker
+
+      - name: Secrets
+        run: make lint-secrets
+
+      - name: Script tests
+        run: make test-scripts
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+          cache: maven
+
+      # Formatting, Checkstyle, Error Prone, NullAway, doclint, unit and integration tests, coverage.
+      - name: Build and test
+        run: ./mvnw -B verify
+
+  ci:
+    name: ci
+    if: always()
+    needs: [lint, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: ${RESULTS}"
+          for result in ${RESULTS}; do
+            if [[ "${result}" != "success" ]]; then
+              exit 1
+            fi
+          done

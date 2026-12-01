@@ -1,0 +1,6 @@
+packages:
+  - '.'
+
+# lefthook downloads its binary in a post-install script; nothing else may run install scripts.
+allowBuilds:
+  lefthook: true

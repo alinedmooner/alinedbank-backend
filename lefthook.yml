@@ -1,0 +1,29 @@
+# Git hooks managed by lefthook (https://lefthook.dev), installed by `pnpm install`.
+# CI runs the same checks; the hooks only give earlier feedback.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: java-format
+      glob: '*.{java,xml}'
+      run: ./mvnw -q spotless:check
+    - name: markdown
+      glob: '*.md'
+      run: pnpm exec markdownlint-cli2 {staged_files}
+    - name: yaml
+      glob: '*.{yml,yaml}'
+      run: uvx --quiet yamllint==1.38.0 --strict {staged_files}
+    - name: secrets
+      run: >-
+        docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1
+        git --pre-commit --staged --redact --no-banner /repo
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+
+pre-push:
+  jobs:
+    - name: unit-tests
+      run: ./mvnw -q verify -DskipITs
