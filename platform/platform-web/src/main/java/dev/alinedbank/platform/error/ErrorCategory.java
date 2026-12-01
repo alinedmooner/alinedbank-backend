@@ -7,6 +7,8 @@ package dev.alinedbank.platform.error;
 public enum ErrorCategory {
   /** The request cannot be understood: a malformed parameter or cursor (400). */
   BAD_REQUEST,
+  /** The caller is not authenticated: no token, or an invalid or expired one (401). */
+  UNAUTHENTICATED,
   /** The caller may not do this, or must authenticate again first (403). */
   FORBIDDEN,
   /** The resource does not exist or does not belong to the caller (404). */

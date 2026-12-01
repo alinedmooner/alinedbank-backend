@@ -20,6 +20,7 @@
         <module>platform/platform-money</module>
         <module>platform/platform-test-support</module>
         <module>platform/platform-web</module>
+        <module>platform/platform-security</module>
     </modules>
 
     <properties>
@@ -64,6 +65,11 @@
             <dependency>
                 <groupId>dev.alinedbank</groupId>
                 <artifactId>platform-money</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.alinedbank</groupId>
+                <artifactId>platform-security</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
