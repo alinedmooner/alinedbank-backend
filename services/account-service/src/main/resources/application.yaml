@@ -17,8 +17,8 @@ spring:
     schemas: account
     default-schema: account
     create-schemas: false
-    # The platform's Idempotency-Key tables (version 0.3) run before the service's own migrations.
-    locations: classpath:db/migration,classpath:db/platform/idempotency
+    # The platform's Idempotency-Key (0.3) and processed-event (0.2) tables run before the service's own.
+    locations: classpath:db/migration,classpath:db/platform/idempotency,classpath:db/platform/messaging
   security:
     oauth2:
       resourceserver:
@@ -42,6 +42,10 @@ spring:
       # A slow ledger answers 503 ledger_unavailable instead of holding the request.
       connect-timeout: ${ACCOUNT_LEDGER_CONNECT_TIMEOUT:2s}
       read-timeout: ${ACCOUNT_LEDGER_READ_TIMEOUT:5s}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    consumer:
+      group-id: account-service
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -52,6 +56,11 @@ server:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+
+alinedbank:
+  messaging:
+    schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
 
 account:
   ledger:

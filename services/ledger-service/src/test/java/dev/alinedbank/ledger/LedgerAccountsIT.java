@@ -121,16 +121,15 @@ class LedgerAccountsIT extends LedgerIntegrationTest {
     assertThat(first).bodyJson().extractingPath("$.items[0].amount.amountMinor").isEqualTo(50);
     assertThat(first).bodyJson().extractingPath("$.items[1].amount.amountMinor").isEqualTo(200);
     assertThat(first).bodyJson().extractingPath("$.items[1].type").isEqualTo("INTERNAL_TRANSFER");
-    assertThat(first).bodyJson().extractingPath("$.pageInfo.hasMore").isEqualTo(true);
-    String cursor =
-        JsonPath.read(first.getResponse().getContentAsString(), "$.pageInfo.nextCursor");
+    assertThat(first).bodyJson().extractingPath("$.page.hasMore").isEqualTo(true);
+    String cursor = JsonPath.read(first.getResponse().getContentAsString(), "$.page.nextCursor");
 
     MvcTestResult second =
         read("/internal/v1/accounts/" + ana + "/entries?limit=2&cursor=" + cursor);
 
     assertThat(second).bodyJson().extractingPath("$.items.length()").isEqualTo(1);
     assertThat(second).bodyJson().extractingPath("$.items[0].amount.amountMinor").isEqualTo(100);
-    assertThat(second).bodyJson().extractingPath("$.pageInfo.hasMore").isEqualTo(false);
+    assertThat(second).bodyJson().extractingPath("$.page.hasMore").isEqualTo(false);
   }
 
   private MvcTestResult open(UUID owner, String currency) {
