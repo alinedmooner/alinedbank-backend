@@ -58,8 +58,7 @@ class KycSimulatorController {
     String sessionId = "kyc-" + UUID.randomUUID();
     String outcome = outcomeFor(request.lastName());
     Thread.ofVirtual().name("kyc-decision-" + sessionId).start(() -> deliver(sessionId, outcome));
-    return new Session(
-        sessionId, properties.publicUrl() + "/simulator/v1/kyc/sessions/" + sessionId + "/capture");
+    return new Session(sessionId, null);
   }
 
   /**
@@ -121,7 +120,8 @@ class KycSimulatorController {
    * A started session.
    *
    * @param sessionId the session
-   * @param providerUrl the capture page the customer would visit
+   * @param providerUrl the capture page the customer would visit; none, as the simulator decides
+   *     without the customer's documents
    */
   record Session(String sessionId, @Nullable String providerUrl) {}
 

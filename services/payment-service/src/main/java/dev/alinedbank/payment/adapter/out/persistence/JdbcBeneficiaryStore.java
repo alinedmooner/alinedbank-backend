@@ -38,7 +38,9 @@ class JdbcBeneficiaryStore implements BeneficiaryStore {
                 rs.getObject("customer_id", UUID.class),
                 rs.getString("beneficiary_name"),
                 AccountIdentifiers.parse(
-                    rs.getString("identifier_kind"), rs.getString("identifier_value")),
+                    rs.getString("identifier_kind"),
+                    rs.getString("identifier_value"),
+                    "identifier_value"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant()))
         .list();
   }

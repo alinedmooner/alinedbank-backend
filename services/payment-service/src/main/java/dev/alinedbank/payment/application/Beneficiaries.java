@@ -57,7 +57,7 @@ public class Beneficiaries {
             UUID.randomUUID(),
             customer,
             name,
-            AccountIdentifiers.parse(kind, number),
+            AccountIdentifiers.parse(kind, number, "identifier.value"),
             clock.instant().truncatedTo(ChronoUnit.MICROS));
     if (!store.save(beneficiary)) {
       throw PaymentFailures.beneficiaryExists();

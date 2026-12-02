@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * The SMS gateway simulator: the bank sends text messages, such as one-time codes, and developers
@@ -41,6 +42,25 @@ class SmsInboxIT {
         .extractingPath("$.items")
         .asArray()
         .isEmpty();
+  }
+
+  @Test
+  void withoutARecipientTheLatestMessagesOfEveryoneAreListed() {
+    String luis = UUID.randomUUID().toString();
+    String marta = UUID.randomUUID().toString();
+    send(luis, "First for Luis");
+    send(marta, "Then for Marta");
+
+    MvcTestResult everyone = mvc.get().uri("/simulator/v1/sms").exchange();
+    assertThat(everyone).hasStatusOk();
+    assertThat(everyone)
+        .bodyJson()
+        .extractingPath("$.items[0:2].recipient")
+        .isEqualTo(List.of(marta, luis));
+    assertThat(everyone)
+        .bodyJson()
+        .extractingPath("$.items[0:2].text")
+        .isEqualTo(List.of("Then for Marta", "First for Luis"));
   }
 
   @Test

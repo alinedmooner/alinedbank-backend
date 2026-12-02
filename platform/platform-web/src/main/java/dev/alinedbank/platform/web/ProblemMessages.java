@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.core.io.ClassPathResource;
 
 /**
  * End-user texts of problem details, in the request's language.
@@ -25,7 +26,13 @@ public final class ProblemMessages {
   /** Creates the lookup over the service's and the platform's bundles. */
   public ProblemMessages() {
     source = new ResourceBundleMessageSource();
-    source.setBasenames("messages", "alinedbank/problems");
+    // Only the services that have their own texts get their bundle looked up; a missing bundle
+    // would be reported on every problem.
+    if (new ClassPathResource("messages.properties").exists()) {
+      source.setBasenames("messages", "alinedbank/problems");
+    } else {
+      source.setBasenames("alinedbank/problems");
+    }
     source.setDefaultEncoding(StandardCharsets.UTF_8.name());
     source.setFallbackToSystemLocale(false);
   }

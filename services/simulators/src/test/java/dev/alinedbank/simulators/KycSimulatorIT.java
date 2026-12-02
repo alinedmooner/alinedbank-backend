@@ -17,10 +17,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * The KYC provider simulator: the bank starts a verification session, and shortly after the
- * simulator calls the bank back with its decision, with its own token ({@code kyc:decide}). The
- * decision follows the applicant's last name, so tests choose it: "Review" asks for manual review,
- * "Reject" rejects, anything else approves.
+ * The KYC provider simulator: the bank starts a verification session, which has no capture page for
+ * the customer to visit, and shortly after the simulator calls the bank back with its decision,
+ * with its own token ({@code kyc:decide}). The decision follows the applicant's last name, so tests
+ * choose it: "Review" asks for manual review, "Reject" rejects, anything else approves.
  */
 @SpringBootTest(properties = "simulators.kyc.decision-delay=50ms")
 @AutoConfigureMockMvc
@@ -72,7 +72,7 @@ class KycSimulatorIT {
             .exchange();
     assertThat(started).hasStatusOk();
     String session = JsonPath.read(started.getResponse().getContentAsString(), "$.sessionId");
-    assertThat(started).bodyJson().extractingPath("$.providerUrl").asString().contains(session);
+    assertThat(started).bodyJson().extractingPath("$.providerUrl").isNull();
     String path = "/internal/v1/identity-verifications/" + session + "/decision";
     for (int attempt = 0; attempt < 100 && BANK.received(path).isEmpty(); attempt++) {
       Thread.sleep(50);

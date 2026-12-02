@@ -196,6 +196,34 @@ class OnboardingIT extends CustomerIntegrationTest {
         .hasStatus(403);
   }
 
+  @Test
+  void refusalsHaveTitlesAndPointAtTheFieldToFix() {
+    MvcTestResult taxId = saveDetails("Ana", "12345678A", "ES", adult());
+    assertThat(taxId).bodyJson().extractingPath("$.title").isEqualTo("Check your tax identifier");
+    assertThat(taxId).bodyJson().extractingPath("$.errors[0].field").isEqualTo("taxId");
+
+    MvcTestResult underage =
+        saveDetails("Ana", "12345678Z", "ES", LocalDate.now(Clock.systemUTC()).minusYears(17));
+    assertThat(underage).bodyJson().extractingPath("$.errors[0].field").isEqualTo("dateOfBirth");
+
+    assertThat(
+            mvc.put()
+                .uri("/api/v1/onboarding/personal-details")
+                .with(asCustomer())
+                .header("Accept-Language", "es-ES")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"firstName": "Ana", "lastName": "Demo", "dateOfBirth": "1990-05-17",
+                     "nationality": "ES", "taxId": "12345678A",
+                     "address": {"line1": "Calle Mayor 1", "city": "Madrid",
+                                 "postalCode": "28013", "country": "ES"}}
+                    """))
+        .bodyJson()
+        .extractingPath("$.title")
+        .isEqualTo("Revisa tu documento de identidad");
+  }
+
   private static LocalDate adult() {
     return LocalDate.of(1990, 5, 17);
   }

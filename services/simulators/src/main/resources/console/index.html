@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AlinedBank simulators</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        line-height: 1.4;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      p.note {
+        color: GrayText;
+        margin-top: -0.5rem;
+      }
+      main {
+        display: grid;
+        gap: 2rem;
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+      }
+      section {
+        border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+        border-radius: 0.5rem;
+        padding: 1rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 0;
+      }
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+        padding: 0.5rem 0;
+      }
+      li small {
+        color: GrayText;
+        display: block;
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.75rem;
+      }
+      input,
+      select,
+      button {
+        box-sizing: border-box;
+        display: block;
+        font: inherit;
+        margin-top: 0.25rem;
+        padding: 0.4rem;
+        width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      output {
+        display: block;
+        margin-top: 0.75rem;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>AlinedBank simulators</h1>
+    <p class="note">The world outside the bank, for local development and demos. Nothing here is real.</p>
+    <main>
+      <section aria-labelledby="sms-title">
+        <h2 id="sms-title">Text messages sent by the bank</h2>
+        <p class="note">From <code>/simulator/v1/sms</code>, newest first, refreshed every 2 seconds.</p>
+        <ol id="messages" aria-live="polite"></ol>
+      </section>
+      <section aria-labelledby="deposit-title">
+        <h2 id="deposit-title">Pay an AlinedBank account from another bank</h2>
+        <p class="note">Sends a credit transfer through <code>/simulator/v1/rail/</code>.</p>
+        <form id="deposit">
+          <label
+            >Rail
+            <select name="scheme">
+              <option value="SEPA">SEPA (euros, IBAN)</option>
+              <option value="SPEI">SPEI (pesos, CLABE)</option>
+            </select>
+          </label>
+          <label>Account number <input name="creditorIdentifier" required autocomplete="off" /></label>
+          <label>Account holder <input name="creditorName" required value="AlinedBank customer" /></label>
+          <label>Amount <input name="amount" required inputmode="decimal" value="1000.00" /></label>
+          <label>Paid by <input name="debtorName" required value="Acme Payroll" /></label>
+          <label>Concept <input name="remittanceInformation" value="Salary" maxlength="140" /></label>
+          <button type="submit">Send</button>
+          <output id="result" for="deposit"></output>
+        </form>
+      </section>
+    </main>
+    <script>
+      const messages = document.getElementById('messages');
+      const form = document.getElementById('deposit');
+      const result = document.getElementById('result');
+
+      async function refreshMessages() {
+        try {
+          const response = await fetch('/simulator/v1/sms');
+          const inbox = await response.json();
+          messages.replaceChildren(
+            ...inbox.items.map((sms) => {
+              const item = document.createElement('li');
+              item.textContent = sms.text;
+              const meta = document.createElement('small');
+              meta.textContent = `To ${sms.recipient} · ${new Date(sms.receivedAt).toLocaleTimeString()}`;
+              item.append(meta);
+              return item;
+            }),
+          );
+          if (inbox.items.length === 0) {
+            const empty = document.createElement('li');
+            empty.textContent = 'No messages yet.';
+            messages.replaceChildren(empty);
+          }
+        } catch {
+          messages.replaceChildren(Object.assign(document.createElement('li'), { textContent: 'The simulators did not answer.' }));
+        }
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const scheme = data.get('scheme');
+        const amountMinor = Math.round(Number(String(data.get('amount')).replace(',', '.')) * 100);
+        if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+          result.textContent = 'Enter a positive amount.';
+          return;
+        }
+        result.textContent = 'Sending…';
+        const response = await fetch(`/simulator/v1/rail/${scheme}/incoming`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            creditorIdentifier: data.get('creditorIdentifier'),
+            creditorName: data.get('creditorName'),
+            amountMinor,
+            currency: scheme === 'SPEI' ? 'MXN' : 'EUR',
+            debtorName: data.get('debtorName'),
+            remittanceInformation: data.get('remittanceInformation') || null,
+          }),
+        });
+        const report = await response.json().catch(() => ({}));
+        result.textContent = response.ok
+          ? report.status === 'ACSC'
+            ? `Credited (message ${report.messageId}).`
+            : `Rejected by the bank: ${report.reasonCode}.`
+          : `The rail could not send it (${response.status}${report.title ? `: ${report.title}` : ''}).`;
+      });
+
+      refreshMessages();
+      setInterval(refreshMessages, 2000);
+    </script>
+  </body>
+</html>

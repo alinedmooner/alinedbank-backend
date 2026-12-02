@@ -78,6 +78,13 @@ assert_succeeds "the BFF signs customers in with the code flow and PKCE only" \
               | select(.standardFlowEnabled and (.publicClient | not)
                        and (.directAccessGrantsEnabled | not) and (.implicitFlowEnabled | not)
                        and .attributes."pkce.code.challenge.method" == "S256")] | length == 1'
+assert_succeeds "customers can register themselves in the realm" \
+  realm_has '.registrationAllowed == true and .registrationEmailAsUsername == true'
+assert_succeeds "the BFF accepts its callback on its own port and through the web client's dev servers" \
+  realm_has '[.clients[] | select(.clientId == "bff") | .redirectUris[]]
+             == ["http://localhost:8080/login/oauth2/code/keycloak",
+                 "http://localhost:4200/login/oauth2/code/keycloak",
+                 "http://localhost:4400/login/oauth2/code/keycloak"]'
 assert_succeeds "the profile scope gives the names and locale the session greets with" \
   realm_has '[.clientScopes[] | select(.name == "profile") | .protocolMappers[] | .config."claim.name"]
              == ["given_name", "family_name", "preferred_username", "locale"]'

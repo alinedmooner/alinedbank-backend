@@ -2,6 +2,8 @@ package dev.alinedbank.payment.domain;
 
 import dev.alinedbank.platform.error.DomainException;
 import dev.alinedbank.platform.error.ErrorCategory;
+import dev.alinedbank.platform.error.FieldViolation;
+import java.util.List;
 
 /** The failures of beneficiaries and outgoing payments, with the codes the front-end reads. */
 public final class PaymentFailures {
@@ -142,12 +144,20 @@ public final class PaymentFailures {
   }
 
   /**
-   * A wrong code, with attempts left.
+   * A wrong code, with attempts left. The field error says how many, as the answer is not a payment
+   * the customer could read them from.
    *
-   * @return the failure (422)
+   * @param attemptsLeft the wrong codes still allowed
+   * @return the failure (422), pointing at the code
    */
-  public static DomainException invalidCode() {
+  public static DomainException invalidCode(int attemptsLeft) {
+    String left =
+        "That code is not right. %d %s left."
+            .formatted(attemptsLeft, attemptsLeft == 1 ? "attempt" : "attempts");
     return new DomainException(
-        ErrorCategory.UNPROCESSABLE, "invalid_otp", "The code is not right; try again");
+        ErrorCategory.UNPROCESSABLE,
+        "invalid_otp",
+        left,
+        List.of(new FieldViolation("otp", "invalid_otp", left)));
   }
 }

@@ -6,6 +6,10 @@
   "accessTokenLifespan": 300,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
   "defaultDefaultClientScopes": ["basic"],
   "clientScopes": [
     {
@@ -346,8 +350,12 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:8080/login/oauth2/code/keycloak"],
-      "webOrigins": ["http://localhost:8080"],
+      "redirectUris": [
+        "http://localhost:8080/login/oauth2/code/keycloak",
+        "http://localhost:4200/login/oauth2/code/keycloak",
+        "http://localhost:4400/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": ["http://localhost:8080", "http://localhost:4200", "http://localhost:4400"],
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },

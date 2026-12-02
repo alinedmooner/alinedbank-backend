@@ -117,6 +117,25 @@ class BeneficiariesIT extends PaymentIntegrationTest {
         .hasStatus(403);
   }
 
+  @Test
+  void anInvalidNumberPointsAtItsField() {
+    MvcTestResult invalid =
+        save(
+            UUID.randomUUID(),
+            "{\"name\": \"X\", \"identifier\": {\"kind\": \"IBAN\","
+                + " \"value\": \"ES9121000418450200051333\"}}");
+
+    assertThat(invalid).bodyJson().extractingPath("$.title").isEqualTo("Check the account number");
+    assertThat(invalid)
+        .bodyJson()
+        .extractingPath("$.errors[0].field")
+        .isEqualTo("identifier.value");
+    assertThat(invalid)
+        .bodyJson()
+        .extractingPath("$.errors[0].code")
+        .isEqualTo("invalid_account_identifier");
+  }
+
   private MvcTestResult list(UUID customer) {
     return mvc.get().uri("/api/v1/beneficiaries").with(customer(customer)).exchange();
   }

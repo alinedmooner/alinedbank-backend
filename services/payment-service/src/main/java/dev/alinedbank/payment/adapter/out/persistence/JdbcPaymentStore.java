@@ -168,7 +168,8 @@ class JdbcPaymentStore implements PaymentStore {
             rs.getString("creditor_name"),
             AccountIdentifiers.parse(
                 rs.getString("creditor_identifier_kind"),
-                rs.getString("creditor_identifier_value")),
+                rs.getString("creditor_identifier_value"),
+                "creditor_identifier_value"),
             new CreditedAccount(
                 rs.getObject("creditor_account_id", UUID.class),
                 rs.getObject("creditor_ledger_account_id", UUID.class),
