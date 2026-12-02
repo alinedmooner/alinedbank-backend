@@ -48,13 +48,13 @@ abstract class PaymentIntegrationTest {
 
     @Bean
     @Primary
-    AccountDirectory accountDirectory() {
+    AccountDirectory inMemoryAccountDirectory() {
       return identifier -> Optional.ofNullable(ACCOUNTS.get(identifier));
     }
 
     @Bean
     @Primary
-    LedgerPostings ledgerPostings() {
+    LedgerPostings inMemoryLedgerPostings() {
       return (String key, Currency currency, UUID creditTo, Money amount, String externalRef) -> {
         DEPOSITS.add(key);
         return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));

@@ -1,0 +1,57 @@
+# Every value can be overridden by an environment variable (twelve-factor). Defaults suit `make up`.
+spring:
+  application:
+    name: payment-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5434/payment}
+    username: ${PAYMENT_DB_USER:payment_app}
+    password: ${PAYMENT_DB_PASSWORD:payment_app}
+  flyway:
+    # Migrations run as the owner role; the service itself connects as payment_app.
+    enabled: ${PAYMENT_MIGRATE:true}
+    user: ${PAYMENT_DB_OWNER:payment_owner}
+    password: ${PAYMENT_DB_OWNER_PASSWORD:payment_owner}
+    schemas: payment
+    default-schema: payment
+    create-schemas: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
+          jwk-set-uri: ${OAUTH_JWK_SET_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/certs}
+          audiences: payment-service
+      client:
+        registration:
+          services:
+            provider: keycloak
+            client-id: payment-service
+            client-secret: ${PAYMENT_CLIENT_SECRET:payment-service-local-secret}
+            authorization-grant-type: client_credentials
+            scope: ledger:read,ledger:post,accounts:read
+        provider:
+          keycloak:
+            token-uri: ${OAUTH_TOKEN_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/token}
+  http:
+    clients:
+      connect-timeout: ${PAYMENT_CONNECT_TIMEOUT:2s}
+      read-timeout: ${PAYMENT_READ_TIMEOUT:5s}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+payment:
+  services:
+    accounts-url: ${ACCOUNT_SERVICE_URL:http://localhost:8091}
+    ledger-url: ${LEDGER_URL:http://localhost:8090}
+    registration: services
