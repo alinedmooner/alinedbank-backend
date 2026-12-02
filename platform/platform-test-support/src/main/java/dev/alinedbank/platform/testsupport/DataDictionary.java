@@ -12,8 +12,7 @@ import java.util.List;
  * Generates a service's data dictionary in Markdown from its migrated database: an entity
  * relationship diagram (Mermaid); per table, its comment, columns, constraints, indexes and
  * triggers; and the schema's functions with their comments. Every service's schema test writes it
- * to {@code target/data-dictionary.md}; it is copied to the brain's {@code
- * backend/data/<service>/dictionary.md}.
+ * to {@code target/data-dictionary.md}.
  */
 public final class DataDictionary {
 

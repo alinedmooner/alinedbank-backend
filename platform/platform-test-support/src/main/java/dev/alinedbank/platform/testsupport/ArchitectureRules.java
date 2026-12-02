@@ -15,8 +15,8 @@ import java.time.ZonedDateTime;
 import java.util.List;
 
 /**
- * Architecture rules every service checks with ArchUnit, so the conventions in {@code AGENTS.md}
- * are enforced rather than remembered.
+ * Architecture rules every service checks with ArchUnit, so the architecture conventions are
+ * enforced by the build.
  *
  * <p>Every rule passes on code bases that do not have the packages it targets, so a service without
  * a {@code domain} package still checks all of them. Typical use in a service's tests:

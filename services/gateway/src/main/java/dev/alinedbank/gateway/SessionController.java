@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code GET /api/v1/session}: who is signed in and the idle timeout the front-end enforces.
  * Answered by the BFF itself.
  *
- * <p>The customer's id is always the token's ({@code customer_id}, else the subject: ADR 0017). The
- * rest of who they are comes from customer-service ({@code GET /api/v1/customers/me}, with their
- * token): their status, market and name follow onboarding. When customer-service gives nothing, the
- * ID token stands in: a customer who just registered has no attributes yet, so their id is their
+ * <p>The customer's id is always the token's ({@code customer_id}, else the subject). The rest of
+ * who they are comes from customer-service ({@code GET /api/v1/customers/me}, with their token):
+ * their status, market and name follow onboarding. When customer-service gives nothing, the ID
+ * token stands in: a customer who just registered has no attributes yet, so their id is their
  * Keycloak subject and their status {@code PENDING_KYC}, as the front-end's conventions say.
  */
 @RestController
