@@ -1,8 +1,10 @@
 package dev.alinedbank.simulators;
 
+import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Bean;
 
 /** Starts the simulators. */
 @SpringBootApplication
@@ -19,5 +21,15 @@ public class SimulatorsApplication {
    */
   public static void main(String[] args) {
     SpringApplication.run(SimulatorsApplication.class, args);
+  }
+
+  /**
+   * The source of instants.
+   *
+   * @return the system clock in UTC
+   */
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
   }
 }

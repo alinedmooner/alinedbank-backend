@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import dev.alinedbank.payment.domain.CreditedAccount;
+import dev.alinedbank.payment.domain.OwnedAccount;
 import java.util.Currency;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-/** Accounts looked up by number in account-service: found, unknown, or account-service down. */
+/**
+ * Accounts looked up in account-service, by number or by id: found, unknown, or account-service
+ * down.
+ */
 class HttpAccountDirectoryTest {
 
   private final RestClient.Builder builder = RestClient.builder().baseUrl("http://accounts.test");
@@ -53,6 +57,38 @@ class HttpAccountDirectoryTest {
 
     assertThat(directory.findByNumber("ES00")).isEmpty();
     assertThatThrownBy(() -> directory.findByNumber("ES01"))
+        .hasFieldOrPropertyWithValue("code", "accounts_unavailable");
+  }
+
+  @Test
+  void findsAnAccountAndItsOwnerById() {
+    UUID id = UUID.randomUUID();
+    UUID customer = UUID.randomUUID();
+    UUID ledgerAccount = UUID.randomUUID();
+    accounts
+        .expect(requestTo("http://accounts.test/internal/v1/accounts/" + id))
+        .andRespond(
+            withSuccess(
+                """
+                {"id": "%s", "customerId": "%s", "ledgerAccountId": "%s", "currency": "MXN",
+                 "status": "ACTIVE"}
+                """
+                    .formatted(id, customer, ledgerAccount),
+                MediaType.APPLICATION_JSON));
+    UUID unknown = UUID.randomUUID();
+    accounts
+        .expect(requestTo("http://accounts.test/internal/v1/accounts/" + unknown))
+        .andRespond(withResourceNotFound());
+    UUID failing = UUID.randomUUID();
+    accounts
+        .expect(requestTo("http://accounts.test/internal/v1/accounts/" + failing))
+        .andRespond(withServerError());
+
+    assertThat(directory.findById(id))
+        .contains(
+            new OwnedAccount(id, customer, ledgerAccount, Currency.getInstance("MXN"), "ACTIVE"));
+    assertThat(directory.findById(unknown)).isEmpty();
+    assertThatThrownBy(() -> directory.findById(failing))
         .hasFieldOrPropertyWithValue("code", "accounts_unavailable");
   }
 }
