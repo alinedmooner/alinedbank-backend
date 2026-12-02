@@ -10,7 +10,10 @@ import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-/** Cursor pagination over HTTP: {@code cursor} and {@code limit} in, {@code pageInfo} out. */
+/**
+ * Cursor pagination over HTTP: {@code cursor} and {@code limit} in, {@code page} out, as the
+ * front-end's TransactionPage names it.
+ */
 @WebMvcTest(TestController.class)
 @ImportAutoConfiguration(PlatformWebAutoConfiguration.class)
 class PaginationTest {
@@ -24,10 +27,8 @@ class PaginationTest {
         .bodyJson()
         .satisfies(body -> {
           assertThat(body).extractingPath("$.items.length()").isEqualTo(20);
-          assertThat(body).extractingPath("$.pageInfo.hasMore").isEqualTo(true);
-          assertThat(body)
-              .extractingPath("$.pageInfo.nextCursor")
-              .isEqualTo(Cursor.of("20").value());
+          assertThat(body).extractingPath("$.page.hasMore").isEqualTo(true);
+          assertThat(body).extractingPath("$.page.nextCursor").isEqualTo(Cursor.of("20").value());
         });
   }
 
@@ -39,8 +40,8 @@ class PaginationTest {
         .satisfies(body -> {
           assertThat(body).extractingPath("$.items[0]").isEqualTo("20");
           assertThat(body).extractingPath("$.items.length()").isEqualTo(25);
-          assertThat(body).extractingPath("$.pageInfo.hasMore").isEqualTo(false);
-          assertThat(body).extractingPath("$.pageInfo.nextCursor").isNull();
+          assertThat(body).extractingPath("$.page.hasMore").isEqualTo(false);
+          assertThat(body).extractingPath("$.page.nextCursor").isNull();
         });
   }
 

@@ -60,10 +60,10 @@ class CursorTest {
     CursorPage<String> last = CursorPage.of(List.of("a", "b"), 2, row -> List.of(row));
 
     assertThat(full.items()).containsExactly("a", "b");
-    assertThat(full.pageInfo().hasMore()).isTrue();
-    assertThat(full.pageInfo().nextCursor()).isEqualTo(Cursor.of("b").value());
+    assertThat(full.page().hasMore()).isTrue();
+    assertThat(full.page().nextCursor()).isEqualTo(Cursor.of("b").value());
     assertThat(last.items()).containsExactly("a", "b");
-    assertThat(last.pageInfo().hasMore()).isFalse();
-    assertThat(last.pageInfo().nextCursor()).isNull();
+    assertThat(last.page().hasMore()).isFalse();
+    assertThat(last.page().nextCursor()).isNull();
   }
 }
