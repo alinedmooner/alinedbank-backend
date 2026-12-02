@@ -262,7 +262,7 @@ services:
       OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
       LEDGER_URL: http://ledger-service:8080
 
-  # Internal only: the rail delivers to it; it credits accounts through the ledger.
+  # Internal only: the rail and the BFF reach it; it moves money through the ledger.
   payment-service:
     <<: *app
     build:
@@ -279,6 +279,7 @@ services:
       OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
       ACCOUNT_SERVICE_URL: http://account-service:8080
       LEDGER_URL: http://ledger-service:8080
+      SMS_GATEWAY_URL: http://simulators:8080
 
   # Internal only: the BFF reaches it; it opens first accounts through account-service.
   customer-service:
@@ -330,6 +331,7 @@ services:
       VALKEY_PORT: 6379
       ACCOUNT_SERVICE_URL: http://account-service:8080
       CUSTOMER_SERVICE_URL: http://customer-service:8080
+      PAYMENT_SERVICE_URL: http://payment-service:8080
       # The browser reaches Keycloak at localhost; the BFF uses the back channel.
       OAUTH_AUTHORIZATION_URI: http://localhost:8180/realms/alinedbank/protocol/openid-connect/auth
       OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
