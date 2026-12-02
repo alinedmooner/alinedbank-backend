@@ -1,0 +1,58 @@
+# Every value can be overridden by an environment variable (twelve-factor). Defaults suit `make up`.
+spring:
+  application:
+    name: customer-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${CUSTOMER_DB_URL:jdbc:postgresql://localhost:5434/customer}
+    username: ${CUSTOMER_DB_USER:customer_app}
+    password: ${CUSTOMER_DB_PASSWORD:customer_app}
+  flyway:
+    # Migrations run as the owner role; the service itself connects as customer_app.
+    enabled: ${CUSTOMER_MIGRATE:true}
+    user: ${CUSTOMER_DB_OWNER:customer_owner}
+    password: ${CUSTOMER_DB_OWNER_PASSWORD:customer_owner}
+    schemas: customer
+    default-schema: customer
+    create-schemas: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
+          jwk-set-uri: ${OAUTH_JWK_SET_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/certs}
+          audiences: customer-service
+      client:
+        registration:
+          accounts:
+            provider: keycloak
+            client-id: customer-service
+            client-secret: ${CUSTOMER_CLIENT_SECRET:customer-service-local-secret}
+            authorization-grant-type: client_credentials
+            scope: accounts:open
+        provider:
+          keycloak:
+            token-uri: ${OAUTH_TOKEN_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/token}
+  http:
+    clients:
+      connect-timeout: ${CUSTOMER_CONNECT_TIMEOUT:2s}
+      read-timeout: ${CUSTOMER_READ_TIMEOUT:5s}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+customer:
+  accounts:
+    base-url: ${ACCOUNT_SERVICE_URL:http://localhost:8091}
+    registration: accounts
+  kyc:
+    base-url: ${KYC_PROVIDER_URL:http://localhost:8095}
