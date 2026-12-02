@@ -104,6 +104,19 @@ class AccountRepository {
   }
 
   /**
+   * Finds an account by its number.
+   *
+   * @param identifier the IBAN or CLABE, in electronic format
+   * @return the account, or empty
+   */
+  Optional<Account> findByIdentifier(String identifier) {
+    return jdbc.sql(SELECT_ACCOUNT + " WHERE a.identifier = ?")
+        .param(identifier)
+        .query((row, number) -> account(row))
+        .optional();
+  }
+
+  /**
    * Lists a customer's accounts, oldest first.
    *
    * @param customerRef the customer
