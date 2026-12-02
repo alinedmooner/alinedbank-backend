@@ -1,6 +1,7 @@
 package dev.alinedbank.payment;
 
 import dev.alinedbank.payment.application.AccountDirectory;
+import dev.alinedbank.payment.application.AccountOwners;
 import dev.alinedbank.payment.application.LedgerHolds;
 import dev.alinedbank.payment.application.LedgerPostings;
 import dev.alinedbank.payment.application.OneTimeCodeSender;
@@ -99,17 +100,13 @@ abstract class PaymentIntegrationTest {
     @Bean
     @Primary
     AccountDirectory inMemoryAccountDirectory() {
-      return new AccountDirectory() {
-        @Override
-        public Optional<CreditedAccount> findByNumber(String identifier) {
-          return Optional.ofNullable(ACCOUNTS.get(identifier));
-        }
+      return identifier -> Optional.ofNullable(ACCOUNTS.get(identifier));
+    }
 
-        @Override
-        public Optional<OwnedAccount> findById(UUID accountId) {
-          return Optional.ofNullable(OWNED.get(accountId));
-        }
-      };
+    @Bean
+    @Primary
+    AccountOwners inMemoryAccountOwners() {
+      return accountId -> Optional.ofNullable(OWNED.get(accountId));
     }
 
     @Bean

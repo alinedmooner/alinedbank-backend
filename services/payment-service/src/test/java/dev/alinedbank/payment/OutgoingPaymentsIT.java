@@ -59,14 +59,14 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     assertThat(created).bodyJson().extractingPath("$.settledAt").isNull();
     assertThat(HOLDS_PLACED).containsOnlyOnce("payment:" + id + ":hold");
 
-    String code = CODES.get(parties.payer());
+    String code = codeOf(parties.payer());
     assertThat(create(parties, key, transfer(parties, 2_500, "EUR", "sepa-instant")))
         .hasStatusOk()
         .bodyJson()
         .extractingPath("$.id")
         .isEqualTo(id);
     assertThat(HOLDS_PLACED).containsOnlyOnce("payment:" + id + ":hold");
-    assertThat(CODES.get(parties.payer())).isEqualTo(code);
+    assertThat(codeOf(parties.payer())).isEqualTo(code);
 
     MvcTestResult settled = authorise(parties.payer(), id, code);
     assertThat(settled).hasStatusOk();
@@ -94,7 +94,7 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
   void threeWrongCodesCancelThePaymentAndReleaseTheFunds() throws Exception {
     Parties parties = parties("MXN");
     String id = created(parties, transfer(parties, 10_000, "MXN", "spei"));
-    String wrong = CODES.get(parties.payer()).equals("000000") ? "111111" : "000000";
+    String wrong = codeOf(parties.payer()).equals("000000") ? "111111" : "000000";
 
     assertThat(authorise(parties.payer(), id, wrong))
         .hasStatus(422)
@@ -114,14 +114,14 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     assertThat(RELEASES).containsOnlyOnce(holdFor("payment:" + id + ":hold"));
     assertThat(CAPTURES)
         .noneMatch(capture -> capture.startsWith(holdFor("payment:" + id + ":hold").toString()));
-    assertThat(authorise(parties.payer(), id, CODES.get(parties.payer()))).hasStatus(409);
+    assertThat(authorise(parties.payer(), id, codeOf(parties.payer()))).hasStatus(409);
   }
 
   @Test
   void anExpiredCodeCancelsThePayment() throws Exception {
     Parties parties = parties("EUR");
     String id = created(parties, transfer(parties, 700, "EUR", "sepa-credit-transfer"));
-    String code = CODES.get(parties.payer());
+    String code = codeOf(parties.payer());
 
     CLOCK.advance(Duration.ofMinutes(5).plusSeconds(1));
 
@@ -139,7 +139,7 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     String id = created(parties, transfer(parties, 900, "EUR", "sepa-instant"));
     CLOSED_LEDGER_ACCOUNTS.add(parties.payeeLedger());
 
-    MvcTestResult rejected = authorise(parties.payer(), id, CODES.get(parties.payer()));
+    MvcTestResult rejected = authorise(parties.payer(), id, codeOf(parties.payer()));
 
     assertThat(rejected).hasStatusOk();
     assertThat(rejected).bodyJson().extractingPath("$.status").isEqualTo("REJECTED");
@@ -241,7 +241,7 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
   private static String newNumber(String currency) {
     long digits = ThreadLocalRandom.current().nextLong(1_000_000L, 10_000_000L);
     if (currency.equals("MXN")) {
-      String body = "99918000000" + digits;
+      String body = "9991800000" + digits;
       int[] weights = {3, 7, 1};
       int sum = 0;
       for (int i = 0; i < 17; i++) {
@@ -303,6 +303,10 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     } catch (Exception unreadable) {
       throw new AssertionError(unreadable);
     }
+  }
+
+  private static String codeOf(UUID customer) {
+    return java.util.Objects.requireNonNull(CODES.get(customer), "no code was sent");
   }
 
   private MvcTestResult authorise(UUID payer, String id, String otp) {

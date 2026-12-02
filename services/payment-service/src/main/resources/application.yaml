@@ -55,3 +55,10 @@ payment:
     accounts-url: ${ACCOUNT_SERVICE_URL:http://localhost:8091}
     ledger-url: ${LEDGER_URL:http://localhost:8090}
     registration: services
+    sms-url: ${SMS_GATEWAY_URL:http://localhost:8095}
+  authorisation:
+    # Local only: deployments set PAYMENT_OTP_KEY from a secret.
+    code-key: ${PAYMENT_OTP_KEY:local-only-one-time-code-binding-key}
+    code-lifetime: ${PAYMENT_OTP_LIFETIME:5m}
+    max-attempts: 3
+    hold-margin: 10m
