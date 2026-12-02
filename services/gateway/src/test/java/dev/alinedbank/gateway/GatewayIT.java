@@ -38,6 +38,7 @@ class GatewayIT {
   static final GenericContainer<?> VALKEY =
       new GenericContainer<>(ContainerImages.VALKEY).withExposedPorts(6379);
   static final StubServer ACCOUNTS = StubServer.start("{\"items\": [], \"totals\": []}");
+  static final StubServer PAYMENTS = StubServer.start("{\"items\": []}");
   static final StubServer CUSTOMERS =
       StubServer.start(
           "{\"id\": \"c-1\", \"displayName\": \"Luis\", \"market\": \"MX\","
@@ -50,6 +51,7 @@ class GatewayIT {
     registry.add("spring.data.redis.port", () -> VALKEY.getMappedPort(6379));
     registry.add("ACCOUNT_SERVICE_URL", ACCOUNTS::url);
     registry.add("CUSTOMER_SERVICE_URL", CUSTOMERS::url);
+    registry.add("PAYMENT_SERVICE_URL", PAYMENTS::url);
     registry.add("OAUTH_AUTHORIZATION_URI", () -> "http://keycloak.test/auth");
     registry.add("OAUTH_TOKEN_URI", () -> "http://keycloak.test/token");
     registry.add("OAUTH_JWK_SET_URI", () -> "http://keycloak.test/certs");
@@ -63,6 +65,7 @@ class GatewayIT {
   void forgetRequests() {
     ACCOUNTS.clear();
     CUSTOMERS.clear();
+    PAYMENTS.clear();
   }
 
   @Test
@@ -210,6 +213,39 @@ class GatewayIT {
     assertThat(CUSTOMERS.received().getFirst().header("Authorization"))
         .isEqualTo("Bearer customer-token-789");
     assertThat(CUSTOMERS.received().getFirst().hasHeader("Cookie")).isFalse();
+  }
+
+  @Test
+  void paymentsAndBeneficiariesReachPaymentServiceWithTheKeyAndTheCustomersToken() {
+    MvcTestResult page = mvc.get().uri("/api/v1/session").with(oidcLogin()).exchange();
+    Cookie xsrf = requireNonNull(page.getResponse().getCookie("XSRF-TOKEN"));
+    PAYMENTS.clear();
+
+    assertThat(
+            mvc.get()
+                .uri("/api/v1/beneficiaries")
+                .with(oidcLogin())
+                .with(oauth2Client("keycloak").accessToken(token("customer-token-321"))))
+        .hasStatusOk();
+    assertThat(
+            mvc.post()
+                .uri("/api/v1/payments")
+                .with(oidcLogin())
+                .with(oauth2Client("keycloak").accessToken(token("customer-token-321")))
+                .cookie(xsrf)
+                .header("X-XSRF-TOKEN", xsrf.getValue())
+                .header("Idempotency-Key", "key-1")
+                .contentType("application/json")
+                .content("{}"))
+        .hasStatusOk();
+
+    assertThat(PAYMENTS.received())
+        .extracting(StubServer.Received::path)
+        .containsExactly("/api/v1/beneficiaries", "/api/v1/payments");
+    assertThat(PAYMENTS.received().get(1).header("Authorization"))
+        .isEqualTo("Bearer customer-token-321");
+    assertThat(PAYMENTS.received().get(1).header("Idempotency-Key")).isEqualTo("key-1");
+    assertThat(PAYMENTS.received().get(1).hasHeader("X-XSRF-TOKEN")).isFalse();
   }
 
   private static OAuth2AccessToken token(String value) {
