@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The account service's migrated schema: it follows the schema rules, holds its markets and
- * products, and protects identifiers and ledger links. Writes the data dictionary for the brain.
+ * products, and protects identifiers and ledger links. Writes the data dictionary.
  */
 class SchemaIT extends AccountIntegrationTest {
 

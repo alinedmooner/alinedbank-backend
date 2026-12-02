@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks Flyway migrations: versioned files are named V<major>[_<minor>]__<snake_case>.sql, start
-# with the documentation header (see backend/data/README.md in the brain), name themselves in it,
+# with the documentation header (Migration, Service, Purpose, Objects, Normal form, Invariants,
+# Locks, Phase, Compatible with the previous application version, Rollback), name themselves in it,
 # declare a known phase, and add COMMENT ON TABLE for every table they create. Repeatable
 # migrations (R__*.sql) only need a snake_case name.
 #

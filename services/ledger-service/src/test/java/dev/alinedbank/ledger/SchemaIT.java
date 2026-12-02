@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The ledger's migrated schema: it follows the schema rules, holds the reference data and the
  * system accounts, and its constraints and privileges protect it. Writes the data dictionary to
- * {@code target/data-dictionary.md} for the brain.
+ * {@code target/data-dictionary.md}.
  */
 class SchemaIT extends LedgerIntegrationTest {
 

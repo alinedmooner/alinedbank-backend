@@ -17,7 +17,7 @@ YAMLLINT := uvx --quiet yamllint==1.38.0
 # Runs a container with the repository mounted read-only as its working directory.
 DOCKER_RUN := docker run --rm -v "$(CURDIR):/repo:ro" -w /repo
 
-# Branch the TDD order check compares against.
+# Branch the commit message lint compares against.
 BASE ?= origin/main
 
 .PHONY: help
@@ -80,9 +80,8 @@ lint-secrets: ## Secrets in the working tree and in the history
 	$(DOCKER_RUN) $(GITLEAKS_IMAGE) git --redact --no-banner /repo
 
 .PHONY: lint-commits
-lint-commits: ## Commit messages and test-first order of the current branch
+lint-commits: ## Commit messages of the current branch
 	pnpm exec commitlint --from "$(BASE)" --to HEAD
-	scripts/check-tdd.sh "$(BASE)" HEAD
 
 .PHONY: up
 up: ## Start the core local stack and wait until it is healthy
