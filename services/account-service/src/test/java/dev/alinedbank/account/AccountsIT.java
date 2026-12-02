@@ -156,6 +156,24 @@ class AccountsIT extends AccountIntegrationTest {
   }
 
   @Test
+  void otherServicesFindAnAccountByItsNumber() throws Exception {
+    MvcTestResult opened = open(UUID.randomUUID(), "ES_CURRENT", UUID.randomUUID());
+    String iban = JsonPath.read(opened.getResponse().getContentAsString(), "$.identifier.value");
+    String spaced = iban.replaceAll("(.{4})", "$1 ").trim().toLowerCase(java.util.Locale.ROOT);
+
+    MvcTestResult found = byNumber(spaced);
+
+    assertThat(found).hasStatusOk();
+    assertThat(found).bodyJson().extractingPath("$.id").isEqualTo(idOf(opened));
+    assertThat(found).bodyJson().extractingPath("$.ledgerAccountId").isNotNull();
+    assertThat(byNumber("ES0000000000000000000000"))
+        .hasStatus(404)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("account_not_found");
+  }
+
+  @Test
   void readingNeedsACustomer() {
     assertThat(
             mvc.get()
@@ -175,6 +193,14 @@ class AccountsIT extends AccountIntegrationTest {
         .header("Idempotency-Key", idempotencyKey.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .content(body(customer, product))
+        .exchange();
+  }
+
+  private MvcTestResult byNumber(String identifier) {
+    return mvc.get()
+        .uri("/internal/v1/accounts")
+        .param("identifier", identifier)
+        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_accounts:read")))
         .exchange();
   }
 

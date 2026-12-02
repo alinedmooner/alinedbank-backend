@@ -3,6 +3,7 @@ package dev.alinedbank.account.accounts;
 import dev.alinedbank.account.ledger.Ledger;
 import dev.alinedbank.account.ledger.LedgerBalance;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -70,6 +71,21 @@ public class AccountQueries {
    */
   public Account account(UUID accountId) {
     return accounts.find(accountId).orElseThrow(() -> AccountFailures.notFound(accountId));
+  }
+
+  /**
+   * Finds any account by its number, for other services such as the rail that delivers incoming
+   * payments.
+   *
+   * @param identifier the IBAN or CLABE, in any grouping or case
+   * @return the account
+   * @throws dev.alinedbank.platform.error.DomainException {@code account_not_found}
+   */
+  public Account accountByNumber(String identifier) {
+    String electronic = identifier.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+    return accounts
+        .findByIdentifier(electronic)
+        .orElseThrow(() -> AccountFailures.notFoundByNumber(electronic));
   }
 
   /**

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -70,6 +71,18 @@ class InternalAccountsController {
   @PreAuthorize("hasAuthority('SCOPE_accounts:read')")
   InternalAccountView get(@PathVariable UUID id) {
     return InternalAccountView.of(queries.account(id));
+  }
+
+  /**
+   * Finds an account by its number.
+   *
+   * @param identifier the IBAN or CLABE, in any grouping or case
+   * @return the account with its customer and ledger account
+   */
+  @GetMapping(params = "identifier")
+  @PreAuthorize("hasAuthority('SCOPE_accounts:read')")
+  InternalAccountView byNumber(@RequestParam String identifier) {
+    return InternalAccountView.of(queries.accountByNumber(identifier));
   }
 
   /**

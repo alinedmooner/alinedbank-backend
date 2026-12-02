@@ -200,6 +200,28 @@
           }
         }
       ]
+    },
+    {
+      "name": "rail:inbound",
+      "description": "Deliver credit transfers to the bank, as a payment rail",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "payment audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "payment-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -253,6 +275,23 @@
       "fullScopeAllowed": false,
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["accounts:open", "accounts:read"]
+    },
+    {
+      "clientId": "rail-simulator",
+      "name": "rail-simulator",
+      "description": "The simulated payment rail (SEPA, SPEI) that delivers credit transfers to the bank",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "rail-simulator-local-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["rail:inbound"]
     },
     {
       "clientId": "bff",

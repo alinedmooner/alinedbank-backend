@@ -1,0 +1,37 @@
+# Every value can be overridden by an environment variable (twelve-factor). Defaults suit `make up`.
+spring:
+  application:
+    name: simulators
+  threads:
+    virtual:
+      enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          rail:
+            provider: keycloak
+            client-id: rail-simulator
+            client-secret: ${RAIL_CLIENT_SECRET:rail-simulator-local-secret}
+            authorization-grant-type: client_credentials
+            scope: rail:inbound
+        provider:
+          keycloak:
+            token-uri: ${OAUTH_TOKEN_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/token}
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 10s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+simulators:
+  rail:
+    payment-service-url: ${PAYMENT_SERVICE_URL:http://localhost:8092}
+    registration: rail

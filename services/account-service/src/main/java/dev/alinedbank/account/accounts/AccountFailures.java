@@ -26,6 +26,17 @@ final class AccountFailures {
   }
 
   /**
+   * An account number that belongs to no account.
+   *
+   * @param identifier the IBAN or CLABE
+   * @return the failure
+   */
+  static DomainException notFoundByNumber(String identifier) {
+    return new DomainException(
+        ErrorCategory.NOT_FOUND, "account_not_found", "There is no such account", identifier);
+  }
+
+  /**
    * An account that does not exist, or not for this caller.
    *
    * @param accountId the account

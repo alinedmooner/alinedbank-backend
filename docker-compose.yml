@@ -262,6 +262,39 @@ services:
       OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
       LEDGER_URL: http://ledger-service:8080
 
+  # Internal only: the rail delivers to it; it credits accounts through the ledger.
+  payment-service:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/docker/java-service.Dockerfile
+      args:
+        MODULE: payment-service
+    image: alinedbank/payment-service:local
+    environment:
+      <<: *app-environment
+      PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment
+      PAYMENT_DB_PASSWORD: ${PAYMENT_APP_PASSWORD:-payment_app}
+      PAYMENT_DB_OWNER_PASSWORD: ${PAYMENT_OWNER_PASSWORD:-payment_owner}
+      OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
+      ACCOUNT_SERVICE_URL: http://account-service:8080
+      LEDGER_URL: http://ledger-service:8080
+
+  # Stand-ins for the outside world; published on the developer's machine only.
+  simulators:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/docker/java-service.Dockerfile
+      args:
+        MODULE: simulators
+    image: alinedbank/simulators:local
+    ports: ["127.0.0.1:8095:8080"]
+    environment:
+      <<: *app-environment
+      OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
+      PAYMENT_SERVICE_URL: http://payment-service:8080
+
   # The BFF: the only service the browser talks to, on the same origin as the front-end.
   gateway:
     <<: *app
