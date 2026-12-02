@@ -81,10 +81,10 @@ assert_succeeds "the BFF signs customers in with the code flow and PKCE only" \
 assert_succeeds "the profile scope gives the names and locale the session greets with" \
   realm_has '[.clientScopes[] | select(.name == "profile") | .protocolMappers[] | .config."claim.name"]
              == ["given_name", "family_name", "preferred_username", "locale"]'
-assert_succeeds "customer tokens carry the customer id and reach account-service and customer-service" \
+assert_succeeds "customer tokens carry the customer id and reach account, customer and payment services" \
   realm_has '[.clients[] | select(.clientId == "bff") | .protocolMappers[]
               | (.config."claim.name" // .config."included.custom.audience")]
-             == ["customer_id", "account-service", "customer-service"]'
+             == ["customer_id", "account-service", "customer-service", "payment-service"]'
 assert_succeeds "account scopes put account-service in the audience" \
   realm_has '[.clientScopes[] | select(.name | startswith("accounts:"))
               | .protocolMappers[] | select(.protocolMapper == "oidc-audience-mapper")
@@ -98,6 +98,9 @@ assert_succeeds "customer-service runs internally, reaching account-service and 
   compose_has '.services."customer-service".ports == null
                and .services."customer-service".environment.ACCOUNT_SERVICE_URL == "http://account-service:8080"
                and .services."customer-service".environment.KYC_PROVIDER_URL == "http://simulators:8080"'
+assert_succeeds "the BFF reaches payment-service, which sends codes to the simulated SMS gateway" \
+  compose_has '.services.gateway.environment.PAYMENT_SERVICE_URL == "http://payment-service:8080"
+               and .services."payment-service".environment.SMS_GATEWAY_URL == "http://simulators:8080"'
 assert_succeeds "the BFF and the KYC simulator know where customer-service is" \
   compose_has '.services.gateway.environment.CUSTOMER_SERVICE_URL == "http://customer-service:8080"
                and .services.simulators.environment.CUSTOMER_SERVICE_URL == "http://customer-service:8080"'
