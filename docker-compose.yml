@@ -262,6 +262,27 @@ services:
       OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
       LEDGER_URL: http://ledger-service:8080
 
+  # The BFF: the only service the browser talks to, on the same origin as the front-end.
+  gateway:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/docker/java-service.Dockerfile
+      args:
+        MODULE: gateway
+    image: alinedbank/gateway:local
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      <<: *app-environment
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      ACCOUNT_SERVICE_URL: http://account-service:8080
+      # The browser reaches Keycloak at localhost; the BFF uses the back channel.
+      OAUTH_AUTHORIZATION_URI: http://localhost:8180/realms/alinedbank/protocol/openid-connect/auth
+      OAUTH_TOKEN_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/token
+      OAUTH_USER_INFO_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/userinfo
+      OAUTH_END_SESSION_URI: http://keycloak:8180/realms/alinedbank/protocol/openid-connect/logout
+
 networks:
   backend: {}
 

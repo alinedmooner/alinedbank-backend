@@ -29,6 +29,9 @@ public final class ContainerImages {
   public static final DockerImageName KEYCLOAK =
       DockerImageName.parse("quay.io/keycloak/keycloak:26.8.2");
 
+  /** Valkey, where the BFF keeps its sessions; it speaks Redis's protocol. */
+  public static final DockerImageName VALKEY = DockerImageName.parse("valkey/valkey:9.2.1-alpine");
+
   /** Not instantiable. */
   private ContainerImages() {}
 }
