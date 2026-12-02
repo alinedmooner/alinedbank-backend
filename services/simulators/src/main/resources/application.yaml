@@ -15,6 +15,12 @@ spring:
             client-secret: ${RAIL_CLIENT_SECRET:rail-simulator-local-secret}
             authorization-grant-type: client_credentials
             scope: rail:inbound
+          kyc:
+            provider: keycloak
+            client-id: kyc-simulator
+            client-secret: ${KYC_CLIENT_SECRET:kyc-simulator-local-secret}
+            authorization-grant-type: client_credentials
+            scope: kyc:decide
         provider:
           keycloak:
             token-uri: ${OAUTH_TOKEN_URI:http://localhost:8180/realms/alinedbank/protocol/openid-connect/token}
@@ -32,6 +38,11 @@ management:
     port: ${MANAGEMENT_PORT:8081}
 
 simulators:
+  kyc:
+    customer-service-url: ${CUSTOMER_SERVICE_URL:http://localhost:8093}
+    registration: kyc
+    decision-delay: ${KYC_DECISION_DELAY:2s}
+    public-url: ${SIMULATORS_PUBLIC_URL:http://localhost:8095}
   rail:
     payment-service-url: ${PAYMENT_SERVICE_URL:http://localhost:8092}
     registration: rail
