@@ -122,7 +122,8 @@ class BeneficiariesController {
    * @param id its identifier
    * @param name the payee's name
    * @param identifier their account number, in wire format
-   * @param verifiedName the holder's name confirmed by verification of payee; none until B27
+   * @param verifiedName the holder's name confirmed by verification of payee; always null, as the
+   *     bank does not verify payees
    */
   record BeneficiaryView(
       UUID id, String name, IdentifierView identifier, @Nullable String verifiedName) {

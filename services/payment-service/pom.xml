@@ -11,7 +11,7 @@
 
     <artifactId>payment-service</artifactId>
     <name>Service · payment</name>
-    <description>Payments: for now, credit transfers arriving from a rail (SEPA, SPEI), credited to the beneficiary's account through the ledger.</description>
+    <description>Payments: credit transfers arriving from a rail (SEPA, SPEI), beneficiaries, and transfers between customers authorised with one-time codes.</description>
 
     <dependencies>
         <dependency>

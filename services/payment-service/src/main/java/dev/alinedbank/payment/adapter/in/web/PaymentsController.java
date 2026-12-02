@@ -117,7 +117,7 @@ class PaymentsController {
    * @param amount the amount
    * @param rail the rail chosen
    * @param remittanceInformation what it is for, if given
-   * @param payeeVerification what verification of payee said, if anything; informative until B27
+   * @param payeeVerification what verification of payee said, if anything; not kept
    */
   record PaymentInput(
       @NotNull UUID debtorAccountId,
@@ -253,8 +253,9 @@ class PaymentsController {
    * @param methods the methods offered
    * @param amount the amount the code confirms
    * @param payeeName the payee the code confirms
-   * @param otpDestination where the code went, masked; none until customers have phone numbers
-   * @param passkeyChallenge none until passkeys (B27)
+   * @param otpDestination where the code went, masked; always null, as customers have no phone
+   *     numbers on file
+   * @param passkeyChallenge always null, as passkeys are not offered
    * @param attemptsLeft the wrong codes still allowed
    * @param expiresAt when the code expires
    */

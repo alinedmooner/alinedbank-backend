@@ -12,8 +12,8 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Sends one-time codes through an SMS gateway. The text names the amount and the payee, as dynamic
- * linking requires the customer to see what they confirm. The recipient is the customer until
- * customer-service keeps phone numbers.
+ * linking requires the customer to see what they confirm. The recipient is the customer's id, as
+ * customers have no phone numbers on file.
  */
 public class HttpOneTimeCodeSender implements OneTimeCodeSender {
 

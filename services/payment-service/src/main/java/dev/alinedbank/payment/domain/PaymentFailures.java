@@ -74,7 +74,7 @@ public final class PaymentFailures {
   }
 
   /**
-   * The payee is at another bank; those transfers come later.
+   * The payee is at another bank, which the bank does not pay.
    *
    * @return the failure (422)
    */

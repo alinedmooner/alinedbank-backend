@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Payments a customer orders to another AlinedBank customer (ADR 0019).
+ * Payments a customer orders to another AlinedBank customer.
  *
  * <ol>
  *   <li>Ordering checks the accounts and the amount, holds the funds in the ledger, keeps the

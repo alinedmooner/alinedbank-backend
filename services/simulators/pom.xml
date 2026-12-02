@@ -11,7 +11,7 @@
 
     <artifactId>simulators</artifactId>
     <name>Service · simulators</name>
-    <description>Stand-ins for the world outside the bank, for local development and end-to-end tests: for now a payment rail that sends credit transfers to the bank.</description>
+    <description>Stand-ins for the world outside the bank, for local development and end-to-end tests: a payment rail, a KYC provider and an SMS gateway.</description>
 
     <dependencies>
         <dependency>
