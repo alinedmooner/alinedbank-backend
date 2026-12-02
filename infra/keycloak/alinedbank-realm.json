@@ -223,6 +223,29 @@
         }
       ]
     }
+,
+    {
+      "name": "kyc:decide",
+      "description": "Deliver identity verification decisions to the bank, as the KYC provider",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "customer audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "customer-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
   ],
   "clients": [
     {
@@ -294,6 +317,23 @@
       "optionalClientScopes": ["rail:inbound"]
     },
     {
+      "clientId": "kyc-simulator",
+      "name": "kyc-simulator",
+      "description": "The simulated KYC provider that verifies identities and calls the bank back with its decision",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "kyc-simulator-local-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["kyc:decide"]
+    },
+    {
       "clientId": "bff",
       "name": "BFF (gateway)",
       "description": "Signs customers in for the web front-end; keeps their tokens in a server-side session",
@@ -334,6 +374,17 @@
           "protocolMapper": "oidc-audience-mapper",
           "config": {
             "included.custom.audience": "account-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "customer audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "customer-service",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
