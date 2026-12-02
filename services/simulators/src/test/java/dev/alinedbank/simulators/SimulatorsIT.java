@@ -98,7 +98,11 @@ class SimulatorsIT {
             mvc.post()
                 .uri("/simulator/v1/rail/SEPA/incoming")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"currency\": \"EUR\"}"))
+                .content(
+                    """
+                    {"creditorIdentifier": " ", "creditorName": "A", "amountMinor": 1,
+                     "currency": "EUR", "debtorName": ""}
+                    """))
         .hasStatus(422);
     assertThat(
             mvc.post()

@@ -63,6 +63,11 @@ assert_succeeds "ledger scopes put ledger-service in the audience" \
 assert_succeeds "only payment-service may request ledger:post" \
   realm_has '[.clients[] | select((.optionalClientScopes // []) + (.defaultClientScopes // [])
               | index("ledger:post")) | .clientId] == ["payment-service"]'
+assert_succeeds "only the rail simulator may deliver credit transfers, to payment-service" \
+  realm_has '([.clients[] | select((.optionalClientScopes // []) | index("rail:inbound")) | .clientId]
+              == ["rail-simulator"])
+             and ([.clientScopes[] | select(.name == "rail:inbound") | .protocolMappers[]
+                   | .config."included.custom.audience"] == ["payment-service"])'
 assert_succeeds "the BFF signs customers in with the code flow and PKCE only" \
   realm_has '[.clients[] | select(.clientId == "bff")
               | select(.standardFlowEnabled and (.publicClient | not)
