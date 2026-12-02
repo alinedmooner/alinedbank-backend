@@ -8,15 +8,16 @@ import java.util.function.Function;
  *
  * @param <T> the item type
  * @param items the items of this page, at most the requested limit
- * @param pageInfo whether more items follow, and the cursor to fetch them
+ * @param page whether more items follow, and the cursor to fetch them; named {@code page} as in the
+ *     front-end's contract
  */
-public record CursorPage<T>(List<T> items, PageInfo pageInfo) {
+public record CursorPage<T>(List<T> items, PageInfo page) {
 
   /**
    * Copies the items.
    *
    * @param items the items of this page
-   * @param pageInfo the pagination state
+   * @param page the pagination state
    */
   public CursorPage {
     items = List.copyOf(items);
