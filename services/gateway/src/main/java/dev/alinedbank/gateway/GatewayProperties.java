@@ -13,10 +13,12 @@ import org.springframework.validation.annotation.Validated;
  * @param idleTimeout inactivity after which the session ends; the front-end is told the same value
  *     and signs the customer out first
  * @param oidc the identity provider's details the client registration does not carry
+ * @param customerServiceUrl customer-service's base URL, asked who a customer is for their session
  */
 @Validated
 @ConfigurationProperties("gateway")
-public record GatewayProperties(@NotNull Duration idleTimeout, @NotNull @Valid Oidc oidc) {
+public record GatewayProperties(
+    @NotNull Duration idleTimeout, @NotNull @Valid Oidc oidc, @NotBlank String customerServiceUrl) {
 
   /**
    * The identity provider (Keycloak).

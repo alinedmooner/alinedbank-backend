@@ -107,7 +107,8 @@ class GatewayIT {
   }
 
   @Test
-  void theSessionDescribesTheSignedInCustomer() {
+  void withoutCustomerServiceTheSessionDescribesTheCustomerFromTheToken() {
+    CUSTOMERS.answerWith(503);
     String customer = UUID.randomUUID().toString();
 
     MvcTestResult session =
@@ -136,7 +137,8 @@ class GatewayIT {
   }
 
   @Test
-  void aNewCustomerWithoutAttributesIsPendingKyc() {
+  void withoutCustomerServiceANewCustomerWithoutAttributesIsPendingKyc() {
+    CUSTOMERS.answerWith(503);
     MvcTestResult session =
         mvc.get()
             .uri("/api/v1/session")
