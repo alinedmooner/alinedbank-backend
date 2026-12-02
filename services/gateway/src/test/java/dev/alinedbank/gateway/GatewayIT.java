@@ -38,6 +38,10 @@ class GatewayIT {
   static final GenericContainer<?> VALKEY =
       new GenericContainer<>(ContainerImages.VALKEY).withExposedPorts(6379);
   static final StubServer ACCOUNTS = StubServer.start("{\"items\": [], \"totals\": []}");
+  static final StubServer CUSTOMERS =
+      StubServer.start(
+          "{\"id\": \"c-1\", \"displayName\": \"Luis\", \"market\": \"MX\","
+              + " \"status\": \"ACTIVE\", \"locale\": \"es-MX\"}");
 
   @DynamicPropertySource
   static void environment(DynamicPropertyRegistry registry) {
@@ -45,6 +49,7 @@ class GatewayIT {
     registry.add("spring.data.redis.host", VALKEY::getHost);
     registry.add("spring.data.redis.port", () -> VALKEY.getMappedPort(6379));
     registry.add("ACCOUNT_SERVICE_URL", ACCOUNTS::url);
+    registry.add("CUSTOMER_SERVICE_URL", CUSTOMERS::url);
     registry.add("OAUTH_AUTHORIZATION_URI", () -> "http://keycloak.test/auth");
     registry.add("OAUTH_TOKEN_URI", () -> "http://keycloak.test/token");
     registry.add("OAUTH_JWK_SET_URI", () -> "http://keycloak.test/certs");
@@ -57,6 +62,7 @@ class GatewayIT {
   @BeforeEach
   void forgetRequests() {
     ACCOUNTS.clear();
+    CUSTOMERS.clear();
   }
 
   @Test
@@ -101,7 +107,8 @@ class GatewayIT {
   }
 
   @Test
-  void theSessionDescribesTheSignedInCustomer() {
+  void withoutCustomerServiceTheSessionDescribesTheCustomerFromTheToken() {
+    CUSTOMERS.answerWith(503);
     String customer = UUID.randomUUID().toString();
 
     MvcTestResult session =
@@ -130,7 +137,8 @@ class GatewayIT {
   }
 
   @Test
-  void aNewCustomerWithoutAttributesIsPendingKyc() {
+  void withoutCustomerServiceANewCustomerWithoutAttributesIsPendingKyc() {
+    CUSTOMERS.answerWith(503);
     MvcTestResult session =
         mvc.get()
             .uri("/api/v1/session")
@@ -168,6 +176,45 @@ class GatewayIT {
     assertThat(received.getFirst().path()).isEqualTo("/api/v1/accounts");
     assertThat(received.getFirst().header("Authorization")).isEqualTo("Bearer customer-token-123");
     assertThat(received.getFirst().hasHeader("Cookie")).isFalse();
+  }
+
+  @Test
+  void theSessionTakesWhoTheCustomerIsFromCustomerService() {
+    MvcTestResult session =
+        mvc.get()
+            .uri("/api/v1/session")
+            .with(oidcLogin().idToken(token -> token.claim("given_name", "Ana")))
+            .with(oauth2Client("keycloak").accessToken(token("customer-token-456")))
+            .exchange();
+
+    assertThat(session).hasStatusOk();
+    assertThat(session).bodyJson().extractingPath("$.customer.status").isEqualTo("ACTIVE");
+    assertThat(session).bodyJson().extractingPath("$.customer.market").isEqualTo("MX");
+    assertThat(session).bodyJson().extractingPath("$.customer.displayName").isEqualTo("Luis");
+    assertThat(CUSTOMERS.received().getFirst().path()).isEqualTo("/api/v1/customers/me");
+    assertThat(CUSTOMERS.received().getFirst().header("Authorization"))
+        .isEqualTo("Bearer customer-token-456");
+  }
+
+  @Test
+  void onboardingReachesCustomerServiceWithTheCustomersToken() {
+    MvcTestResult proxied =
+        mvc.get()
+            .uri("/api/v1/onboarding")
+            .with(oidcLogin())
+            .with(oauth2Client("keycloak").accessToken(token("customer-token-789")))
+            .exchange();
+
+    assertThat(proxied).hasStatusOk();
+    assertThat(CUSTOMERS.received().getFirst().path()).isEqualTo("/api/v1/onboarding");
+    assertThat(CUSTOMERS.received().getFirst().header("Authorization"))
+        .isEqualTo("Bearer customer-token-789");
+    assertThat(CUSTOMERS.received().getFirst().hasHeader("Cookie")).isFalse();
+  }
+
+  private static OAuth2AccessToken token(String value) {
+    return new OAuth2AccessToken(
+        OAuth2AccessToken.TokenType.BEARER, value, Instant.now(), Instant.now().plusSeconds(300));
   }
 
   @Test

@@ -115,6 +115,18 @@ class SecurityConfiguration {
   }
 
   /**
+   * customer-service, asked with the customer's token for who they are.
+   *
+   * @param properties where customer-service is
+   * @param builder builds the client, with the platform's timeouts
+   * @return the reader
+   */
+  @Bean
+  CustomerProfiles customerProfiles(GatewayProperties properties, RestClient.Builder builder) {
+    return new HttpCustomerProfiles(builder.baseUrl(properties.customerServiceUrl()).build());
+  }
+
+  /**
    * The sign-out handler, with Keycloak's logout endpoint and the BFF's credentials.
    *
    * @param authorizedClients where the customer's tokens are kept

@@ -47,6 +47,14 @@ spring:
                 - TokenRelay=
                 - RemoveRequestHeader=Cookie
                 - RemoveRequestHeader=X-XSRF-TOKEN
+            - id: customers
+              uri: ${gateway.customer-service-url}
+              predicates:
+                - Path=/api/v1/onboarding/**,/api/v1/customers/**
+              filters:
+                - TokenRelay=
+                - RemoveRequestHeader=Cookie
+                - RemoveRequestHeader=X-XSRF-TOKEN
   http:
     clients:
       connect-timeout: ${GATEWAY_CONNECT_TIMEOUT:2s}
@@ -64,6 +72,7 @@ management:
 
 gateway:
   idle-timeout: ${SESSION_IDLE_TIMEOUT:5m}
+  customer-service-url: ${CUSTOMER_SERVICE_URL:http://localhost:8093}
   oidc:
     issuer: ${OAUTH_ISSUER:http://localhost:8180/realms/alinedbank}
     end-session-uri: ${OAUTH_END_SESSION_URI:${gateway.oidc.issuer}/protocol/openid-connect/logout}

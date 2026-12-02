@@ -35,6 +35,8 @@ final class StubServer {
   private final HttpServer server;
   private final List<Received> received = new CopyOnWriteArrayList<>();
 
+  private volatile int status = 200;
+
   private StubServer(HttpServer server) {
     this.server = server;
   }
@@ -57,7 +59,7 @@ final class StubServer {
                     body));
             byte[] answer = responseBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, answer.length);
+            exchange.sendResponseHeaders(stub.status, answer.length);
             exchange.getResponseBody().write(answer);
             exchange.close();
           });
@@ -76,7 +78,12 @@ final class StubServer {
     return List.copyOf(received);
   }
 
+  void answerWith(int status) {
+    this.status = status;
+  }
+
   void clear() {
     received.clear();
+    status = 200;
   }
 }

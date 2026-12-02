@@ -19,7 +19,9 @@ class SessionControllerTest {
         new SessionController(
             new GatewayProperties(
                 Duration.ofMinutes(5),
-                new GatewayProperties.Oidc("http://issuer", "http://issuer/logout")));
+                new GatewayProperties.Oidc("http://issuer", "http://issuer/logout"),
+                "http://customers.test"),
+            token -> java.util.Optional.empty());
     OidcIdToken token =
         new OidcIdToken(
             "id-token",
@@ -28,7 +30,7 @@ class SessionControllerTest {
             Map.of("sub", "kc-1", "preferred_username", "ana@example.test", "market", "MX"));
 
     SessionController.SessionView session =
-        controller.session(new DefaultOidcUser(List.of(), token));
+        controller.session(new DefaultOidcUser(List.of(), token), null);
 
     assertThat(session.customer().displayName()).isEqualTo("ana@example.test");
     assertThat(session.customer().market()).isEqualTo("MX");
