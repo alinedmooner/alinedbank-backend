@@ -11,9 +11,15 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Base of account-service's integration tests: one Spring context, with MockMvc, against the one
- * PostgreSQL container, and an in-memory ledger in place of the real one.
+ * PostgreSQL container, and an in-memory ledger in place of the real one. Kafka listeners do not
+ * start: tests hand the ledger's events to the projection themselves.
  */
-@SpringBootTest
+@SpringBootTest(
+    properties = {
+      "alinedbank.messaging.schema-registry-url=mock://account",
+      "spring.kafka.admin.auto-create=false",
+      "spring.kafka.listener.auto-startup=false"
+    })
 @AutoConfigureMockMvc
 @Import(AccountIntegrationTest.LedgerDouble.class)
 abstract class AccountIntegrationTest {
