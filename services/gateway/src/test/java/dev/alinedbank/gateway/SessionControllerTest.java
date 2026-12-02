@@ -19,7 +19,8 @@ class SessionControllerTest {
         new SessionController(
             new GatewayProperties(
                 Duration.ofMinutes(5),
-                new GatewayProperties.Oidc("http://issuer", "http://issuer/logout")));
+                new GatewayProperties.Oidc("http://issuer", "http://issuer/logout")),
+            (authentication, request) -> java.util.Optional.empty());
     OidcIdToken token =
         new OidcIdToken(
             "id-token",
@@ -28,7 +29,11 @@ class SessionControllerTest {
             Map.of("sub", "kc-1", "preferred_username", "ana@example.test", "market", "MX"));
 
     SessionController.SessionView session =
-        controller.session(new DefaultOidcUser(List.of(), token));
+        controller.session(
+            new DefaultOidcUser(List.of(), token),
+            new org.springframework.security.authentication.TestingAuthenticationToken(
+                "kc-1", "n/a"),
+            new org.springframework.mock.web.MockHttpServletRequest());
 
     assertThat(session.customer().displayName()).isEqualTo("ana@example.test");
     assertThat(session.customer().market()).isEqualTo("MX");
