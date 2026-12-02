@@ -2,6 +2,8 @@ package dev.alinedbank.customer.onboarding;
 
 import dev.alinedbank.platform.error.DomainException;
 import dev.alinedbank.platform.error.ErrorCategory;
+import dev.alinedbank.platform.error.FieldViolation;
+import java.util.List;
 
 /** The failures of onboarding, with the stable codes the front-end branches on. */
 final class OnboardingFailures {
@@ -46,7 +48,14 @@ final class OnboardingFailures {
    */
   static DomainException invalidTaxId() {
     return new DomainException(
-        ErrorCategory.UNPROCESSABLE, "invalid_tax_id", "The tax identifier is not valid");
+        ErrorCategory.UNPROCESSABLE,
+        "invalid_tax_id",
+        "The tax identifier is not valid",
+        List.of(
+            new FieldViolation(
+                "taxId",
+                "invalid_tax_id",
+                "Enter a valid DNI or NIE in Spain, or CURP in Mexico")));
   }
 
   /**
@@ -67,7 +76,11 @@ final class OnboardingFailures {
    * @return the failure (422)
    */
   static DomainException underage() {
-    return new DomainException(ErrorCategory.UNPROCESSABLE, "underage", "Customers must be adults");
+    return new DomainException(
+        ErrorCategory.UNPROCESSABLE,
+        "underage",
+        "Customers must be adults",
+        List.of(new FieldViolation("dateOfBirth", "underage", "You must be 18 or older")));
   }
 
   /**

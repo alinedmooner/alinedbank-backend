@@ -96,11 +96,14 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     String id = created(parties, transfer(parties, 10_000, "MXN", "spei"));
     String wrong = codeOf(parties.payer()).equals("000000") ? "111111" : "000000";
 
-    assertThat(authorise(parties.payer(), id, wrong))
-        .hasStatus(422)
+    MvcTestResult first = authorise(parties.payer(), id, wrong);
+    assertThat(first).hasStatus(422).bodyJson().extractingPath("$.code").isEqualTo("invalid_otp");
+    assertThat(first).bodyJson().extractingPath("$.title").isEqualTo("That code is not right");
+    assertThat(first).bodyJson().extractingPath("$.errors[0].field").isEqualTo("otp");
+    assertThat(first)
         .bodyJson()
-        .extractingPath("$.code")
-        .isEqualTo("invalid_otp");
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("That code is not right. 2 attempts left.");
     assertThat(mvc.get().uri("/api/v1/payments/" + id).with(customer(parties.payer())))
         .bodyJson()
         .extractingPath("$.authorisation.attemptsLeft")
@@ -173,6 +176,30 @@ class OutgoingPaymentsIT extends PaymentIntegrationTest {
     assertThat(
             code(parties, payment(parties.payerAccount(), "Pesos", pesos.payeeIban(), 100, "EUR")))
         .isEqualTo("currency_mismatch");
+  }
+
+  @Test
+  void refusalsHaveTitlesAndAnInvalidPayeeNumberPointsAtItsField() {
+    Parties parties = parties("EUR");
+    MvcTestResult invalid =
+        create(
+            parties,
+            UUID.randomUUID().toString(),
+            payment(parties.payerAccount(), "Luis", "ES9121000418450200051333", 100, "EUR"));
+    assertThat(invalid)
+        .bodyJson()
+        .extractingPath("$.errors[0].field")
+        .isEqualTo("creditor.identifier");
+
+    MvcTestResult poor =
+        create(
+            parties,
+            UUID.randomUUID().toString(),
+            transfer(parties, AVAILABLE + 1, "EUR", "sepa-instant"));
+    assertThat(poor)
+        .bodyJson()
+        .extractingPath("$.title")
+        .isEqualTo("There is not enough money in the account");
   }
 
   @Test

@@ -139,7 +139,8 @@ public class OutgoingPayments {
       throw PaymentFailures.unsupportedRail();
     }
     AccountIdentifier number =
-        AccountIdentifiers.parse(order.creditorIdentifierKind(), order.creditorIdentifierValue());
+        AccountIdentifiers.parse(
+            order.creditorIdentifierKind(), order.creditorIdentifierValue(), "creditor.identifier");
     UUID id =
         UUID.nameUUIDFromBytes(
             ("payment:" + customer + ":" + idempotencyKey).getBytes(StandardCharsets.UTF_8));
@@ -245,7 +246,8 @@ public class OutgoingPayments {
         Objects.requireNonNull(transactions.execute(status -> attempt(id, otp == null ? "" : otp)));
     return switch (attempt) {
       case RIGHT -> settle(payments.find(id).orElseThrow());
-      case WRONG -> throw PaymentFailures.invalidCode();
+      case WRONG ->
+          throw PaymentFailures.invalidCode(payments.find(id).orElseThrow().attemptsLeft());
       case LAST_WRONG -> released(payments.find(id).orElseThrow());
       case NOT_PENDING -> throw PaymentFailures.notPending();
     };

@@ -27,6 +27,7 @@ class SecurityConfiguration {
     return http.authorizeHttpRequests(requests ->
             requests
                 .requestMatchers(
+                    "/",
                     "/simulator/**",
                     "/actuator/health/**",
                     "/actuator/info",

@@ -13,12 +13,10 @@ import org.springframework.validation.annotation.Validated;
  * @param registration the OAuth client registration of the provider, with the scope {@code
  *     kyc:decide}
  * @param decisionDelay how long the provider "checks the documents" before deciding
- * @param publicUrl the simulators' address as browsers see it, for capture pages
  */
 @Validated
 @ConfigurationProperties("simulators.kyc")
 public record KycProperties(
     @NotBlank String customerServiceUrl,
     @NotBlank String registration,
-    @NotNull Duration decisionDelay,
-    @NotBlank String publicUrl) {}
+    @NotNull Duration decisionDelay) {}
